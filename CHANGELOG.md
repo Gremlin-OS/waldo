@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-30
+
+The status line uses the API's own names. 0.4.0 labelled its words, with
+labels of its own; they are now the names of the fields they come from,
+so the text and the JSON say the same thing in the same words. The text
+of the status line is not compatible with 0.5.0. The API is unchanged.
+
 ### Changed
 
 - The words of the status line are named after the fields of the API's
@@ -276,7 +283,8 @@ The first release.
   `cargo build`). Release tarballs for x86_64 and aarch64 Linux.
 - Licensed under MIT or Apache 2.0, at your option.
 
-[Unreleased]: https://github.com/Gremlin-OS/waldo/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Gremlin-OS/waldo/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Gremlin-OS/waldo/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Gremlin-OS/waldo/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Gremlin-OS/waldo/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Gremlin-OS/waldo/compare/v0.2.0...v0.3.0
