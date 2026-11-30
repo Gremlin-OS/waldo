@@ -58,8 +58,20 @@ Found by driving real programs: by hand, and by the soak runs of
     of where the program came to rest. Three fixes were tried and none
     merged; `DEAD_ENDS.md` has what they showed and what a new trial
     would need.
-11. **The key-after-text explanation is only partly checked** (2.1).
-12. **Report the emulator bug upstream**: the no-SIMD static library exports
+11. **`--until-elapsed` counts from the start of the request, not from the
+    end of its typing.** A send with `--key-delay` that types for longer
+    than its `--until-elapsed` is answered as its last key goes in, so the
+    screen is one key behind. Two agents in the hunt runs could not tell that from a
+    lost key. Counting from the last input would fix it and would change
+    what PROTOCOL.md says the wait means; not tried.
+12. **The hint that a program "is running in the foreground" is noise when
+    the agent means to type into it.** It is printed when a send at a
+    shell prompt leaves a program running, and it names `bash` when the
+    program is a script. Most agents in the hunt runs called it
+    misleading; none acted on it. The host cannot tell a program that
+    wants keys from one that is only busy.
+13. **The key-after-text explanation is only partly checked** (2.1).
+14. **Report the emulator bug upstream**: the no-SIMD static library exports
     stub `calloc` and `free` that override a shared glibc's (9.2).
 
 ## From the comparison with tmux (2026-11-21)
