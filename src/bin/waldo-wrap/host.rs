@@ -177,7 +177,6 @@ struct QItem {
 enum Until {
     Settle,
     Match,
-    Change(u64),
     Exit,
     Broadcast,
     /// This many milliseconds after the request began.
@@ -198,7 +197,6 @@ struct MatchInfo {
 enum Reason {
     Settle,
     Match(MatchInfo),
-    Change,
     Exit,
     Broadcast,
     Elapsed,
@@ -211,7 +209,6 @@ impl Reason {
         match self {
             Reason::Settle => "settle",
             Reason::Match(_) => "match",
-            Reason::Change => "change",
             Reason::Exit => "exit",
             Reason::Broadcast => "broadcast",
             Reason::Elapsed => "elapsed",
@@ -1697,7 +1694,6 @@ impl Host {
                     // A signal or resize is answered once it has happened.
                     Until::None if !self.action_pending(w.req_id) => Some(Reason::None),
                     Until::Settle if settled => Some(Reason::Settle),
-                    Until::Change(g) if self.gen != g => Some(Reason::Change),
                     Until::Broadcast if self.spoken_to(&w) => Some(Reason::Broadcast),
                     Until::Elapsed(ms) if ms_since(w.started) >= ms => Some(Reason::Elapsed),
                     // The program inside the session that was being typed
@@ -2546,12 +2542,11 @@ impl Host {
         // Each condition is a parameter of its own, `until_match` and so on,
         // looked for in the query, the wait object and the top of the body.
         // A request may give several, and returns when any one is met.
-        const CONDITIONS: [&str; 7] = [
+        const CONDITIONS: [&str; 6] = [
             "until_match",
             "until_match_new",
             "until_exit",
             "until_broadcast",
-            "until_change",
             "until_settle",
             "until_elapsed",
         ];
@@ -2612,13 +2607,22 @@ impl Host {
                 "until_none is gone; to be answered without a wait, give until_elapsed 0",
             );
         }
+        if stray.as_deref() == Some("until_change") {
+            return self.error(
+                id,
+                req,
+                400,
+                "bad_until",
+                "until_change is gone; wait for text with until_match_new, or for the screen to go still with until_settle",
+            );
+        }
         if let Some(k) = stray {
             return self.error(
                 id,
                 req,
                 400,
                 "bad_until",
-                &format!("'{k}' is not a wait condition; they are until_settle, until_match, until_match_new, until_change, until_exit, until_broadcast and until_elapsed"),
+                &format!("'{k}' is not a wait condition; they are until_settle, until_match, until_match_new, until_exit, until_broadcast and until_elapsed"),
             );
         }
         let mut wrong: Option<String> = None;
@@ -2699,23 +2703,6 @@ impl Host {
                     }
                 }
                 conds.push(Until::Broadcast);
-            }
-        }
-        // True for any change from now, or the `gen` to differ from.
-        if let Some(v) = given("until_change").first() {
-            match (on(v), as_u64(v)) {
-                (Some(true), _) => conds.push(Until::Change(self.gen)),
-                (Some(false), _) => {}
-                (None, Some(g)) => conds.push(Until::Change(g)),
-                (None, None) => {
-                    return self.error(
-                        id,
-                        req,
-                        400,
-                        "bad_until",
-                        "until_change is true, or the gen to differ from",
-                    )
-                }
             }
         }
         if wants_settle {

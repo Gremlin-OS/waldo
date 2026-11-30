@@ -196,7 +196,6 @@ same everywhere:
 | `until_settle` | `true`: wait until the screen is settled (5.2) |
 | `until_match` | A regular expression, or a list of them: wait until one matches a line (5.3) |
 | `until_match_new` | The same, but a match that is on screen when the request arrives never counts, whether or not the request types anything |
-| `until_change` | `true`: wait until the screen changes. Or a number: until `gen` differs from it |
 | `until_exit` | `true`: wait until the program being typed into exits (5.1) |
 | `until_broadcast` | `true`: wait until another client says something. Or a name: until that sender does (section 4.10) |
 | `until_elapsed` | A number of milliseconds, at most 600000: wait that long. `0`: do not wait |
@@ -248,7 +247,7 @@ when the deadline passed:
 
 | Field | Meaning |
 |---|---|
-| `reason` | Why the request returned: `settle`, `match`, `change`, `exit`, `broadcast`, `elapsed`, `none` or `timeout`. With several conditions, the one that was met |
+| `reason` | Why the request returned: `settle`, `match`, `exit`, `broadcast`, `elapsed`, `none` or `timeout`. With several conditions, the one that was met |
 | `waited_ms` | How long the request waited |
 | `interleaved` | True if someone else's input, signal or resize took effect during this request |
 | `changed` | Only on a request that typed something and waited: false if `gen` is the same as when its first input was written, so nothing on screen changed, not even the cursor. Absent when the request did not wait (the reason is `none`, or `until_elapsed` was 0): it is answered before the program can have reacted |
@@ -618,7 +617,6 @@ and the host does not check it.
 | `until_match`, `until_match_new` | `match` | One of the patterns matches a line (5.3). `match.pattern` in the response says which. For `until_match_new`, and for any pattern on a request that types, a match already on screen when the request arrived does not count |
 | `until_exit` | `exit` | The program that had the terminal's foreground when the request began has exited. That is the session's own program, or a program started inside it, such as an editor run from a shell |
 | `until_broadcast` | `broadcast` | Another client has said something this one has not been given (section 4.10) |
-| `until_change` | `change` | `gen` differs from what it was when the request arrived, or from the number given |
 | `until_settle` | `settle` | The screen is settled (5.2) |
 | `until_elapsed` | `elapsed` | That many milliseconds have passed since the request began, and all of its input has been written. Unlike the deadline, this is a condition that was met: the reason is `elapsed`, not `timeout`. With `0` the request does not wait: it is answered when the last of its input has been written, before the program can have reacted, and carries no `changed` |
 | (none given, where a request does not wait by default: 4.2, 4.8) | `none` | At once |
@@ -1028,7 +1026,7 @@ that says what to do next; its wording may change.
 | 400 | `bad_item` | An input item is not an object with exactly one known kind and a string value, or a `pause` that is not a number of milliseconds up to 10000 |
 | 400 | `bad_delay` | `key_delay_ms` is not a whole number of milliseconds up to 10000 |
 | 400 | `unknown_key` | A name in key notation that is not a key |
-| 400 | `bad_until` | A parameter whose name starts with `until` and is not a wait condition; one with a value of the wrong kind; `until_elapsed` over 600000; or `until_none`, which was removed (`until_elapsed` 0 does not wait) |
+| 400 | `bad_until` | A parameter whose name starts with `until` and is not a wait condition; one with a value of the wrong kind; `until_elapsed` over 600000; or `until_none` or `until_change`, which were removed (`until_elapsed` 0 does not wait) |
 | 400 | `unknown_style` | `style` is not `plain` or `ansi` |
 | 400 | `bad_timeout` | `timeout_ms` is not a whole number |
 | 400 | `missing_pattern` | A new trigger without a pattern |
@@ -1073,9 +1071,7 @@ itself.
 - **Wait options.** One for each condition, named after it:
   `--until-match RE` and `--until-match-new RE` (repeatable), `--until-settle`,
   `--until-exit`, `--until-broadcast`, `--until-broadcast-from NAME`
-  and `--until-elapsed MS`. `until_change` has no option: with input it
-  was answered by the echo of that input, and agents used it for nothing
-  else.
+  and `--until-elapsed MS`..
 - **A name.** `--as NAME`, or else the environment variable `WALDO_AS`, is
   sent as `as` by `send`, `screen`, `wait` and `broadcast`.
 - **Broadcasts in text output.** Each is printed as `broadcast from NAME:

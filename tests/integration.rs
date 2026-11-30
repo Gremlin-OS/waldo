@@ -4622,12 +4622,16 @@ fn a_wait_can_name_several_conditions() {
         post(r#"{"until_match": ["nope", "nor-this"], "until_elapsed": 100}"#)
             .contains("\"reason\":\"elapsed\"")
     );
-    // The API still waits for a change, though the command line no longer
-    // has an option for it: from now, or from a gen the caller holds.
-    assert!(
-        post(r#"{"until_change": true, "until_elapsed": 100}"#).contains("\"reason\":\"elapsed\"")
-    );
-    assert!(post(r#"{"until_change": 0}"#).contains("\"reason\":\"change\""));
+    // The wait for any change at all was removed, as true and as a gen.
+    for body in [r#"{"until_change": true}"#, r#"{"until_change": 7}"#] {
+        let refused = post(body);
+        assert!(
+            refused.starts_with("HTTP/1.1 400 ")
+                && refused.contains("bad_until")
+                && refused.contains("until_change is gone"),
+            "{refused}"
+        );
+    }
     let refused = post(r#"{"until_none": true, "until_settle": true}"#);
     assert!(
         refused.starts_with("HTTP/1.1 400 ")

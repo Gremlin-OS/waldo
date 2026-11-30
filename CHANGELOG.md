@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- The wait for any change at all: `until_change` in the API and the
+  `change` reason. 0.4.0 took the option out of `waldo-term` and left the
+  parameter, so the client could not reach something the host did.
+  Nothing used it: with input it was answered by the echo of that input,
+  and without it a change between the caller's last look and the request
+  was missed. A request that gives it is refused with `bad_until` and a
+  message that names `until_match_new` and `until_settle`. `gen` is still
+  in every response, so two looks can be compared.
+
+### Changed
+
+- `waldo-term resize --timeout MS` with no wait of its own sends only the
+  deadline, and the host waits for the redraw as it does for any resize.
+  0.4.0 had the client add `until_settle` itself. What it does is the
+  same.
+
 ## [0.4.0] - 2026-11-30
 
 The status line says what each of its words is. Agents on a small model
