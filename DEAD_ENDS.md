@@ -82,3 +82,56 @@ use: waldo-term wait".
 **What it showed.** Agents who hit the error used `wait` on their next
 call with the sentence and without it. The call that is lost is the one
 that got the error. It was not merged.
+
+## Keeping a pattern wait from answering in the middle of a draw
+
+**The worry.** `--until-match` answers the moment a line matches. A
+program that prints a header and then goes on drawing is answered between
+the two, and the screen and cursor in the response are those of that
+moment. Agents read them as where the program came to rest. In two runs of
+the hunt brief (`soak/README.md`) 5 of 20 agents started a hunt with a
+pattern on its first line and were given a cursor on row 3 while the hunt
+went on to put it elsewhere. All five saw that it was implausible, looked
+again, and lost one call.
+
+**What was tried.** Three builds against the one without:
+
+- a grace: once the pattern has matched, the host answers when the screen
+  has been still for 30 ms, or after 250 ms;
+- a word in the status line, `settled=no`, on any response whose wait ended
+  while the screen was still changing, explained in help;
+- an option, `--then-settle`: after the match, wait for the screen to
+  settle as well. It was listed in help with the waits.
+
+**What it showed.** By script, twenty launches each of a hunt that draws
+at once and one that pauses 120 ms before placing the cursor, waited for
+with `--until-match '^Treasure'`:
+
+| | at once: cursor right | pausing: cursor right | median wait |
+|---|---|---|---|
+| as it is | 1 of 20 | 0 of 20 | 64 ms |
+| grace | 20 of 20 | 0 of 20 | 97 ms |
+| `settled=no` | 1 of 20 | 0 of 20 | 65 ms |
+| `--then-settle` given | 20 of 20 | 20 of 20 | 266 and 392 ms |
+
+Then six agents on Haiku with each build, four hunts each and three other
+scripts, scored from the files and the wrapper logs. Every hunt was hit
+with every build. Only 1 agent of 24 started a hunt with a pattern wait;
+the rest used the default wait or `--until-elapsed`, which read the cursor
+rightly. None of the six agents given `--then-settle` used it, in 46
+pattern waits. `settled=no` was printed on 52 responses, since the text a
+pattern matches has nearly always just arrived; the next call looked again
+once and typed on 45 times. The grace added about 34 ms to each pattern
+wait. None of the three was merged.
+
+**Why, as far as we can tell.** An agent that has decided to wait for a
+pattern does not add an option to it, and a word that is on almost every
+pattern wait says nothing. The grace needs nothing from the agent, but it
+only covers a pause shorter than itself, and the pause in the second hunt
+was invented for the trial: how long real programs pause in the middle of
+drawing was not measured.
+
+**If it comes up again.** The grace is the one to try, and it is untested
+by agents because so few of them met the problem. It needs a real program
+that is answered mid-draw, and the length of its pause, before a number is
+chosen. The option and the word are not worth a second trial.

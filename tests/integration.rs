@@ -381,7 +381,7 @@ fn vim_edit_write_quit() {
     let r = t.term(&["wait", "-s", "vi", "--until-match", r"main\.c"]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
     assert!(
-        status_line(&r.out).contains(" alt "),
+        status_line(&r.out).contains(" screen=alt "),
         "vim should be on the alternate screen: {}",
         r.out
     );
@@ -403,7 +403,7 @@ fn vim_edit_write_quit() {
     assert_eq!(r.code, 0, "{}", r.err);
     let mut lines = r.out.lines();
     let status = lines.next().unwrap();
-    assert!(status.contains("cursor=2,16"), "{status}");
+    assert!(status.contains("cursor_row=2 cursor_col=16"), "{status}");
     assert_eq!(lines.next().unwrap(), "#include <stdio.h>");
     assert_eq!(lines.next().unwrap(), "int x = 1 << 3;");
     assert!(r.out.contains("-- INSERT --"), "{}", r.out);
@@ -533,7 +533,7 @@ fn the_running_hints_own_advice_waits_for_the_job() {
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
     let line = status_line(&r.out);
     assert!(
-        line.contains(" exit ") && line.contains("fg=bash"),
+        line.contains(" wait=exit ") && line.contains("fg=bash"),
         "{}",
         r.out
     );
@@ -618,7 +618,11 @@ fn prompt_with_echo_off_and_no_newline() {
         "assword: $",
     ]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
-    assert!(status_line(&r.out).contains("cursor=2,11"), "{}", r.out);
+    assert!(
+        status_line(&r.out).contains("cursor_row=2 cursor_col=11"),
+        "{}",
+        r.out
+    );
     // The secret comes from stdin, not the command line, and is not echoed.
     // The newline that ends it on stdin is not typed, so the Enter is sent.
     let mut child = t
@@ -881,7 +885,7 @@ fn long_output_is_capped_head_and_tail() {
     let r = t.term(&["screen", "-s", "lo"]);
     assert_eq!(r.code, 3);
     assert!(
-        status_line(&r.out).starts_with("[lo exit code=2 "),
+        status_line(&r.out).starts_with("[session=lo state=exited code=2 "),
         "{}",
         r.out
     );
@@ -1011,7 +1015,11 @@ fn a_screen_that_never_settles_times_out() {
     let r = t.term(&["wait", "-s", "ns", "--until-settle", "--timeout", "700"]);
     assert_eq!(r.code, 124, "{}\n{}", r.out, r.err);
     assert!(began.elapsed() >= Duration::from_millis(700));
-    assert!(status_line(&r.out).starts_with("[ns timeout "), "{}", r.out);
+    assert!(
+        status_line(&r.out).starts_with("[session=ns wait=timeout "),
+        "{}",
+        r.out
+    );
     assert!(
         r.out.contains(
             "hint: the screen never went quiet; wait for specific text with --until-match."
@@ -1187,7 +1195,7 @@ fn plain_http_as_curl_would_send_it() {
     assert!(resp.starts_with("HTTP/1.1 200 OK\r\n"), "{resp}");
     assert!(resp.contains("Content-Type: text/plain"), "{resp}");
     let text = resp.split("\r\n\r\n").nth(1).unwrap();
-    assert!(text.starts_with("[ht match "), "{text}");
+    assert!(text.starts_with("[session=ht wait=match "), "{text}");
     assert!(text.contains("\nvia-http\n"), "{text}");
 
     // JSON by default; two requests on one connection.
@@ -1678,7 +1686,7 @@ fn attach_ends_with_the_session() {
     assert_eq!(will["exit_code"], 3);
     let text = will["output"]["text"].as_str().unwrap();
     assert!(
-        text.contains("[a exit code=3 ") && text.contains("last-words"),
+        text.contains("[session=a state=exited code=3 ") && text.contains("last-words"),
         "{text}"
     );
 }
@@ -1781,7 +1789,7 @@ fn kill_ends_a_session_and_waits() {
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(
         r.out
-            .starts_with("[kl exit signal=SIGHUP killed_by_waldo ran="),
+            .starts_with("[session=kl state=exited signal=SIGHUP killed_by_waldo=yes ran="),
         "{}",
         r.out
     );
@@ -2487,7 +2495,11 @@ fn linger_keeps_the_last_screen_readable() {
         "{:?}",
         began.elapsed()
     );
-    assert!(r.out.starts_with("[lg exit code=4"), "{}", r.out);
+    assert!(
+        r.out.starts_with("[session=lg state=exited code=4"),
+        "{}",
+        r.out
+    );
     assert!(t
         .term(&["list"])
         .out
@@ -2604,7 +2616,8 @@ fn resize_waits_for_the_program_to_redraw() {
     let r = t.term(&["resize", "-s", "rw", "100x20"]);
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(
-        status_line(&r.out).starts_with("[rw settle ") && status_line(&r.out).contains("100x20"),
+        status_line(&r.out).starts_with("[session=rw wait=settle ")
+            && status_line(&r.out).contains("100x20"),
         "{}",
         r.out
     );
@@ -2624,7 +2637,8 @@ fn resize_waits_for_the_program_to_redraw() {
     let r = t.term(&["resize", "-s", "rb", "90x20"]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
     assert!(
-        status_line(&r.out).starts_with("[rb none ") && status_line(&r.out).contains("90x20"),
+        status_line(&r.out).starts_with("[session=rb wait=elapsed ")
+            && status_line(&r.out).contains("90x20"),
         "{}",
         r.out
     );
@@ -3172,7 +3186,12 @@ fn waldo_inside_waldo_three_deep() {
     let r = t.sh("n1", &start3);
     assert_eq!(r.code, 0, "{}", r.out);
     assert!(
-        r.out.lines().next().unwrap_or("").starts_with("[n2 match ") && r.out.contains(" 100x28 "),
+        r.out
+            .lines()
+            .next()
+            .unwrap_or("")
+            .starts_with("[session=n2 wait=match ")
+            && r.out.contains(" size=100x28 "),
         "{}",
         r.out
     );
@@ -3185,14 +3204,18 @@ fn waldo_inside_waldo_three_deep() {
     let r = t.sh("n1", &deep);
     assert_eq!(r.code, 0, "{}", r.out);
     assert!(
-        r.out.lines().next().unwrap_or("").starts_with("[n2 match "),
+        r.out
+            .lines()
+            .next()
+            .unwrap_or("")
+            .starts_with("[session=n2 wait=match "),
         "{}",
         r.out
     );
     assert!(
         r.out
             .lines()
-            .any(|l| l.starts_with("[n3 match ") && l.contains(" 80x20 ")),
+            .any(|l| l.starts_with("[session=n3 wait=match ") && l.contains(" size=80x20 ")),
         "{}",
         r.out
     );
@@ -3385,7 +3408,7 @@ fn protocol_endpoints_and_parameters_are_as_documented() {
     );
 
     // Text on request, except for triggers and errors (section 3.5).
-    assert!(get("/v1/screen?format=text").contains("\r\n\r\n[pr none gen="));
+    assert!(get("/v1/screen?format=text").contains("\r\n\r\n[session=pr wait=none "));
     assert!(get("/v1/triggers?format=text").contains("Content-Type: application/json"));
     assert!(get("/v1/screen?until=never&format=text").contains("\"error\":\"bad_until\""));
     assert!(raw_http(
@@ -3753,14 +3776,14 @@ fn a_response_says_when_typing_changed_nothing() {
     );
     let r = t.term(&["send", "-s", "un", "--keys", "abc"]);
     assert_eq!(r.code, 0, "{}", r.err);
-    assert!(status_line(&r.out).ends_with(" unchanged]"), "{}", r.out);
+    assert!(status_line(&r.out).ends_with(" changed=no]"), "{}", r.out);
     let (_, v) = t.json(&["send", "-s", "un", "--keys", "abc"]);
     assert_eq!(v["changed"], false, "{v}");
 
     // At a shell, typing shows up, so nothing is said.
     t.bash("ch");
     let r = t.term(&["send", "-s", "ch", "--text", "echo hi", "--keys", "<Enter>"]);
-    assert!(!status_line(&r.out).contains("unchanged"), "{}", r.out);
+    assert!(!status_line(&r.out).contains("changed=no"), "{}", r.out);
     let (_, v) = t.json(&["send", "-s", "ch", "--text", "x"]);
     assert_eq!(v["changed"], true, "{v}");
 
@@ -3775,7 +3798,7 @@ fn a_response_says_when_typing_changed_nothing() {
         for _ in 0..20 {
             let r = t.term(&["send", "-s", id, "--keys", "a", "--until-elapsed", "0"]);
             assert_eq!(r.code, 0, "{}", r.err);
-            assert!(!status_line(&r.out).contains("unchanged"), "{}", r.out);
+            assert!(!status_line(&r.out).contains("changed=no"), "{}", r.out);
             let (_, v) = t.json(&["send", "-s", id, "--keys", "a", "--until-elapsed", "0"]);
             assert_eq!(v["reason"], "elapsed", "{v}");
             assert!(v.get("changed").is_none(), "{v}");
@@ -3855,7 +3878,8 @@ fn exit_waits_for_the_program_being_typed_into() {
     ]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
     assert!(
-        status_line(&r.out).starts_with("[xe exit ") && status_line(&r.out).contains("fg=bash"),
+        status_line(&r.out).starts_with("[session=xe wait=exit ")
+            && status_line(&r.out).contains("fg=bash"),
         "{}",
         r.out
     );
@@ -3893,7 +3917,11 @@ fn exit_waits_for_the_program_being_typed_into() {
         "--until-exit",
     ]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
-    assert!(status_line(&r.out).contains("exited code=4"), "{}", r.out);
+    assert!(
+        status_line(&r.out).contains("state=exited code=4"),
+        "{}",
+        r.out
+    );
 }
 
 // ---- broadcasts ---------------------------------------------------------------------
@@ -3915,13 +3943,17 @@ fn clients_can_broadcast_to_each_other() {
         "use the release branch",
     ]);
     assert_eq!(r.code, 0, "{}", r.err);
-    assert_eq!(r.out, "[bc broadcast sent n=1]\n");
+    assert_eq!(r.out, "[session=bc broadcast=sent n=1]\n");
     let r = t.term(&["broadcast", "-s", "bc", "nobody in particular"]);
     assert_eq!(r.code, 0, "{}", r.err);
 
     // A client without a name is given nothing, and nothing reached the screen.
     let r = t.term(&["screen", "-s", "bc"]);
-    assert!(status_line(&r.out).starts_with("[bc none "), "{}", r.out);
+    assert!(
+        status_line(&r.out).starts_with("[session=bc wait=none "),
+        "{}",
+        r.out
+    );
     assert!(!r.out.contains("release branch"), "{}", r.out);
 
     // Bob names himself and is given both, above the status line, oldest first.
@@ -3932,7 +3964,11 @@ fn clients_can_broadcast_to_each_other() {
     let lines: Vec<&str> = r.out.lines().collect();
     assert_eq!(lines[0], "broadcast from ann: use the release branch");
     assert_eq!(lines[1], "broadcast: nobody in particular");
-    assert!(lines[2].starts_with("[bc settle "), "{}", r.out);
+    assert!(
+        lines[2].starts_with("[session=bc wait=settle "),
+        "{}",
+        r.out
+    );
 
     // Each is given to a name once.
     let (_, v) = t.json(&["screen", "-s", "bc", "--as", "bob"]);
@@ -4021,7 +4057,11 @@ fn clients_can_broadcast_to_each_other() {
         "broadcast from ann: typed it, carry on"
     );
     assert!(
-        r.out.lines().nth(1).unwrap().starts_with("[bc broadcast "),
+        r.out
+            .lines()
+            .nth(1)
+            .unwrap()
+            .starts_with("[session=bc wait=broadcast "),
         "{}",
         r.out
     );
@@ -4043,7 +4083,11 @@ fn clients_can_broadcast_to_each_other() {
         "--keys",
         "<Enter>",
     ]);
-    assert!(status_line(&r.out).starts_with("[bc settle "), "{}", r.out);
+    assert!(
+        status_line(&r.out).starts_with("[session=bc wait=settle "),
+        "{}",
+        r.out
+    );
 
     // Asking for them all, and for those after a number.
     let get = |path: &str| -> Value {
@@ -4340,7 +4384,11 @@ fn a_session_can_be_started_without_broadcasts() {
         "<Enter>",
     ]);
     assert_eq!(r.code, 0, "{}", r.err);
-    assert!(status_line(&r.out).starts_with("[nb settle "), "{}", r.out);
+    assert!(
+        status_line(&r.out).starts_with("[session=nb wait=settle "),
+        "{}",
+        r.out
+    );
 
     // The session says what kind it is.
     let sock = t.session_dir("nb").join("sock");
@@ -4438,7 +4486,11 @@ fn a_wait_can_name_several_conditions() {
         "broadcast from ann: stop, wrong directory"
     );
     assert!(
-        r.out.lines().nth(1).unwrap().starts_with("[any broadcast "),
+        r.out
+            .lines()
+            .nth(1)
+            .unwrap()
+            .starts_with("[session=any wait=broadcast "),
         "{}",
         r.out
     );
@@ -4685,7 +4737,7 @@ fn status_says_what_the_session_is() {
     assert_eq!(r.code, 0, "{}", r.err);
     let first = status_line(&r.out);
     assert!(
-        first.starts_with("[st running fg=bash 120x30 gen="),
+        first.starts_with("[session=st size=120x30 state=running fg=bash up="),
         "{}",
         r.out
     );
@@ -4741,7 +4793,11 @@ fn status_says_what_the_session_is() {
     assert_eq!(t.term(&["kill", "st2"]).code, 0);
     let r = t.term(&["status", "-s", "st2"]);
     assert_eq!(r.code, 3, "{}\n{}", r.out, r.err);
-    assert!(status_line(&r.out).starts_with("[st2 exit "), "{}", r.out);
+    assert!(
+        status_line(&r.out).starts_with("[session=st2 state=exited "),
+        "{}",
+        r.out
+    );
 }
 
 #[test]

@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Every word of the status line is labelled, so that the line can be read
+  without help: `[session=demo wait=settle size=120x30 cursor_row=3
+  cursor_col=3 state=running fg=bash]`, where it was `[demo settle gen=7
+  120x30 cursor=3,3 running fg=bash]`. The words that appear only when
+  they apply are `screen=alt`, `changed=no` and `interleaved=yes`. A
+  session that has ended prints `[session=demo state=exited code=0
+  ran=54.6s]`, with `killed_by_waldo=yes` and `core_dumped=yes` when those
+  apply; `status` and `broadcast` label their lines the same way. `gen` is
+  no longer in the text; it is still in the JSON. Anything that reads the
+  text of the status line must change; the JSON is as it was. On a task
+  where only the cursor said where the agent was, 4 of 18 agents on Haiku
+  misread `cursor=17,12` and missed, and none of 18 did with the new
+  line.
+- Help says that rows and columns count from 1, in the status line and in
+  `--json`.
+- A `resize` that waited its full second for the program to redraw now
+  answers `elapsed`. It answered `none`, which means that nothing was
+  waited for.
+
 ## [0.3.0] - 2026-11-27
 
 Waldo says less that is not so, and there is less of it. Several things a

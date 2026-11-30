@@ -21,13 +21,13 @@ fn exit_words(exit: &Value) -> String {
     } else if let Some(sig) = exit.get("signal").and_then(|x| x.as_str()) {
         out.push(format!("signal={sig}"));
         if exit.get("core_dumped").and_then(|c| c.as_bool()) == Some(true) {
-            out.push("core_dumped".into());
+            out.push("core_dumped=yes".into());
         }
     } else if let Some(code) = exit.get("exit_code").and_then(|c| c.as_i64()) {
         out.push(format!("code={code}"));
     }
     if exit.get("killed_by_waldo").and_then(|k| k.as_bool()) == Some(true) {
-        out.push("killed_by_waldo".into());
+        out.push("killed_by_waldo=yes".into());
     }
     out.join(" ")
 }
@@ -35,39 +35,42 @@ fn exit_words(exit: &Value) -> String {
 /// A response from the control API as text.
 pub fn response(resp: &Value) -> String {
     let mut words: Vec<String> = vec![
-        s(resp, "session").to_string(),
-        s(resp, "reason").to_string(),
+        format!("session={}", s(resp, "session")),
+        format!("wait={}", s(resp, "reason")),
     ];
     if let Some(screen) = resp.get("screen") {
-        words.push(format!("gen={}", n(screen, "gen")));
-        words.push(format!("{}x{}", n(screen, "cols"), n(screen, "rows")));
+        words.push(format!("size={}x{}", n(screen, "cols"), n(screen, "rows")));
         if let Some(c) = screen.get("cursor") {
-            words.push(format!("cursor={},{}", n(c, "row"), n(c, "col")));
+            words.push(format!(
+                "cursor_row={} cursor_col={}",
+                n(c, "row"),
+                n(c, "col")
+            ));
         }
         if screen.get("alt_screen").and_then(|a| a.as_bool()) == Some(true) {
-            words.push("alt".into());
+            words.push("screen=alt".into());
         }
     }
     let child = resp.get("child").cloned().unwrap_or(Value::Null);
     match s(&child, "state") {
         "running" => {
-            words.push("running".into());
+            words.push("state=running".into());
             let fg = s(&child, "foreground");
             if !fg.is_empty() {
                 words.push(format!("fg={fg}"));
             }
         }
         "" => {}
-        other => words.push(other.to_string()),
+        other => words.push(format!("state={other}")),
     }
     // The request typed something and nothing on screen changed.
     if resp.get("changed").and_then(|c| c.as_bool()) == Some(false) {
-        words.push("unchanged".into());
+        words.push("changed=no".into());
     }
     // Someone else's input was typed during this request, so the screen
     // and a run's output may hold more than this request caused.
     if resp.get("interleaved").and_then(|i| i.as_bool()) == Some(true) {
-        words.push("interleaved".into());
+        words.push("interleaved=yes".into());
     }
     if let Some(exit) = resp.get("exit") {
         let w = exit_words(exit);
@@ -106,14 +109,16 @@ pub fn response(resp: &Value) -> String {
 /// An exit message (the will) as text: how the program ended, then its
 /// output.
 pub fn will(will: &Value) -> String {
-    let mut words = vec![s(will, "session").to_string(), "exit".to_string()];
+    let mut words = vec![
+        format!("session={}", s(will, "session")),
+        "state=exited".to_string(),
+    ];
     let w = exit_words(will);
     if !w.is_empty() {
         words.push(w);
     }
     // Labelled: a bare time after `kill` read as how long the kill took.
     words.push(format!("ran={}", seconds(n(will, "duration_ms"))));
-    words.push("exited".into());
     let mut out = format!("[{}]\n", words.join(" "));
     let text = will.get("output").map(|o| s(o, "text")).unwrap_or("");
     if !text.is_empty() {
@@ -137,21 +142,19 @@ mod tests {
             "hint":"something"});
         assert_eq!(
             response(&r),
-            "[k3f9q2 settle gen=41 80x24 cursor=1,19 alt running fg=vim]\n#include <stdio.h>\n~\nhint: something\n"
+            "[session=k3f9q2 wait=settle size=80x24 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim]\n#include <stdio.h>\n~\nhint: something\n"
         );
         let mut ignored = r.clone();
         ignored["changed"] = false.into();
-        assert!(response(&ignored).starts_with(
-            "[k3f9q2 settle gen=41 80x24 cursor=1,19 alt running fg=vim unchanged]\n"
-        ));
+        assert!(response(&ignored)
+            .starts_with("[session=k3f9q2 wait=settle size=80x24 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim changed=no]\n"));
         ignored["changed"] = true.into();
         assert!(response(&ignored)
-            .starts_with("[k3f9q2 settle gen=41 80x24 cursor=1,19 alt running fg=vim]\n"));
+            .starts_with("[session=k3f9q2 wait=settle size=80x24 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim]\n"));
         let mut shared = r.clone();
         shared["interleaved"] = true.into();
-        assert!(response(&shared).starts_with(
-            "[k3f9q2 settle gen=41 80x24 cursor=1,19 alt running fg=vim interleaved]\n"
-        ));
+        assert!(response(&shared)
+            .starts_with("[session=k3f9q2 wait=settle size=80x24 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim interleaved=yes]\n"));
     }
 
     #[test]
@@ -160,7 +163,7 @@ mod tests {
             "killed_by_waldo":false,"duration_ms":1250,"output":{"text":"boom"}});
         assert_eq!(
             will(&w),
-            "[a exit signal=SIGSEGV core_dumped ran=1.2s exited]\nboom\n"
+            "[session=a state=exited signal=SIGSEGV core_dumped=yes ran=1.2s]\nboom\n"
         );
     }
 }

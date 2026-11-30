@@ -235,7 +235,7 @@ struct Wait {
     wants_text: bool,
     keep_alive: bool,
     interleaved: bool,
-    /// Running out of time is not a failure: the answer is `none`.
+    /// Running out of time is not a failure: the answer is `elapsed`.
     soft: bool,
     /// The patterns of `until_match`; any one of them matching will do.
     patterns: Vec<Pattern>,
@@ -1721,7 +1721,7 @@ impl Host {
             }
             let reason = reason.or_else(|| {
                 (now >= w.deadline).then_some(if w.soft && !self.action_pending(w.req_id) {
-                    Reason::None
+                    Reason::Elapsed
                 } else {
                     Reason::Timeout
                 })

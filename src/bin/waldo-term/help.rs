@@ -37,11 +37,15 @@ End the session, see what is left, and clean up:
   $ waldo-term gc --all
 
 Each command prints one status line, such as
-  [demo settle gen=7 120x30 cursor=3,3 running fg=bash]
-then the screen, then sometimes a line starting with 'hint:' that says what
-probably went wrong and what to do. In the status line, 'unchanged' means
-what you typed changed nothing on screen: the program ignored it or wants
-something else. 'interleaved' means someone else typed during your request.
+  [session=demo wait=settle size=120x30 cursor_row=3 cursor_col=3 state=running fg=bash]
+wait= is what ended the wait. size= is columns by rows. cursor_row= and
+cursor_col= are where the cursor is; rows and columns count from 1, so the
+top left corner is row 1, column 1. fg= is the program in the foreground.
+Three more appear only when they apply: screen=alt, a full-screen program
+has the screen; changed=no, what you typed changed nothing on screen: the
+program ignored it or wants something else; interleaved=yes, someone else
+typed during your request. Then comes the screen, then sometimes a line
+starting with 'hint:' that says what probably went wrong and what to do.
 
 Exit status: 0 ok, 124 timed out, 3 the program exited, 4 no such session,
 2 bad usage.
@@ -117,8 +121,9 @@ or a socket path); with exactly one live session it can be left out.
                             keys, wait, shell, commands, sharing, messages,
                             exit-status
 
-Any command that prints a screen takes --json for the full response, and
---style ansi to keep colour codes in the screen text. Programs often mark the
+Any command that prints a screen takes --json for the full response; rows and
+columns in it count from 1 too. --style ansi keeps colour codes in the screen
+text. Programs often mark the
 selected menu entry or button with colour alone; plain text cannot show that.
 '-' as the value of --text, --keys or --paste reads it from stdin.
 
@@ -208,8 +213,8 @@ which it was. --until-match may be given several times:
   --until-match 'ready' --until-elapsed 5s          the text, or five seconds
 
 --timeout MS sets the deadline: default 10000, at most 600000. On the
-deadline the screen is still printed, the reason is 'timeout', and the exit
-status is 124. If the program exits first, the reason is 'exit' and the
+deadline the screen is still printed, the status line says wait=timeout, and the exit
+status is 124. If the program exits first, it says wait=exit and the
 status is 3.
 
 To learn when a shell command has finished, and how, see: waldo-term help shell
@@ -251,7 +256,7 @@ What agents who used waldo before you learned the slow way.
    that end it; vim does. Send what comes next in a new send. When a
    program only needs time, --pause MS puts a delay at one point of a
    send, and --key-delay MS one between all its keys.
-9. 'unchanged' in the status line means your keys changed nothing on
+9. changed=no in the status line means your keys changed nothing on
    screen. Do not repeat them. Look: a prompt or a 'more' marker is
    probably waiting for Enter or Escape.
 10. Colour is invisible in a plain screen. When a program marks its
@@ -264,7 +269,7 @@ What agents who used waldo before you learned the slow way.
 pub const SHARING: &str = "\
 Several clients can use one session at once: agents, and people watching
 with 'waldo-term attach'. Each request's input is typed whole, and the
-status line says 'interleaved' when someone else acted during yours.
+status line says interleaved=yes when someone else acted during yours.
 
 To say something to the others, broadcast it. A broadcast is one line. It
 is not typed into the program and never appears on its screen:
@@ -276,7 +281,7 @@ To hear the others, give your own name with --as on send, screen and wait
 printed first, above the status line:
   $ waldo-term screen -s room --as bob
   broadcast from ann: vim is closed; the shell is yours
-  [room none gen=3 120x30 cursor=1,3 running fg=bash]
+  [session=room wait=none size=120x30 cursor_row=1 cursor_col=3 state=running fg=bash]
 
 Each broadcast is given to a name once, and you are not given your own.
 Without a name you are given none. Lines above the status line come from
@@ -328,7 +333,7 @@ with its exit status.
 - fg= in the status line names the job that has the terminal: the shell
   at its prompt, the command while one is running. It is not always the
   program that takes your keys. A pipeline is named after its first
-  program, or after the one program left in it; 'running' with no fg=
+  program, or after the one program left in it; state=running with no fg=
   means a job waldo cannot name. Inside tmux or ssh it only ever says
   tmux or ssh. A shell builtin does not show at all; the marker does.
   The screen is what tells you where your keys go.
