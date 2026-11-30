@@ -140,7 +140,7 @@ fn parse_opts(cmd: &str, args: &[String], allowed: &[&str], positional: bool) ->
                 usage("each wait condition is an option of its own: --until-match RE, --until-settle, --until-exit, --until-broadcast, --until-elapsed MS");
             }
             if arg == "--until-change" {
-                usage("--until-change is gone: typed with input, it was answered by the echo of that input. Wait for text with --until-match-new RE, or for the screen to go still with --until-settle");
+                usage("--until-change is gone; wait for text with --until-match-new RE, or for the screen to go still with --until-settle");
             }
             if arg == "--until-none" {
                 usage("--until-none is gone; to not wait, use: --until-elapsed 0");
@@ -804,11 +804,9 @@ fn cmd_resize(args: &[String]) -> ! {
     let mut body = json!({"cols": cols, "rows": rows});
     if !o.conds.is_empty() || o.timeout_ms.is_some() {
         let mut wait = wait_object(&o);
+        // A deadline alone leaves the host its usual wait for the redraw,
+        // and gives it that long.
         if let Some(t) = o.timeout_ms {
-            // A deadline alone asks for the redraw, and gives it that long.
-            if o.conds.is_empty() {
-                wait.insert("until_settle".into(), true.into());
-            }
             wait.insert("timeout_ms".into(), t.into());
         }
         body["wait"] = Value::Object(wait);

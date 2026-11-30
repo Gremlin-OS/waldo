@@ -316,8 +316,10 @@ screen first.
 ### 2.2 Waiting
 
 The wait conditions other than `settle` exist because settle is a guess
-(section 3.1): `match` for text that says the thing is done, `change` for
-"anything at all", `exit` for a program that runs to completion.
+(section 3.1): `match` for text that says the thing is done, `exit` for a program that
+runs to completion. A wait for any change at all, `change`, was removed:
+with input it was answered by the echo of that input, and without it a
+change between the caller's last look and the request was missed.
 
 A request may name several conditions and returns on whichever is met
 first. This came from a person and an agent sharing a session: the agent
