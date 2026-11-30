@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-30
+
+The client and the API agree again about what can be waited for. 0.4.0
+removed one wait from `waldo-term` and left it in the API; it is now
+gone from both. That is not compatible with 0.4.0 for a caller that
+gives `until_change`.
+
 ### Removed
 
 - The wait for any change at all: `until_change` in the API and the
@@ -254,7 +261,8 @@ The first release.
   `cargo build`). Release tarballs for x86_64 and aarch64 Linux.
 - Licensed under MIT or Apache 2.0, at your option.
 
-[Unreleased]: https://github.com/Gremlin-OS/waldo/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Gremlin-OS/waldo/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Gremlin-OS/waldo/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Gremlin-OS/waldo/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Gremlin-OS/waldo/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Gremlin-OS/waldo/compare/v0.1.0...v0.2.0
