@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
+The status line says what each of its words is. Agents on a small model
+misread the cursor in the unlabelled line and acted on what they
+misread; with every word labelled they did not. One wait that was
+answered by its own input is removed from the command line. The text of
+the status line and the removal are not compatible with 0.3.0; the API
+and its JSON are unchanged but for one `reason` on a resize.
+
 ### Changed
 
 - Every word of the status line is labelled, so that the line can be read
@@ -227,7 +236,8 @@ The first release.
   `cargo build`). Release tarballs for x86_64 and aarch64 Linux.
 - Licensed under MIT or Apache 2.0, at your option.
 
-[Unreleased]: https://github.com/Gremlin-OS/waldo/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Gremlin-OS/waldo/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Gremlin-OS/waldo/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Gremlin-OS/waldo/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Gremlin-OS/waldo/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Gremlin-OS/waldo/releases/tag/v0.1.0
