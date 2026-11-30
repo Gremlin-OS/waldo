@@ -693,6 +693,9 @@ fn bad_pattern_is_a_usage_error() {
     let r = t.term(&["send", "-s", "bp", "--keys", "a", "--until-none"]);
     assert_eq!(r.code, 2);
     assert!(r.err.contains("--until-elapsed 0"), "{}", r.err);
+    let r = t.term(&["wait", "-s", "bp", "--until-change"]);
+    assert_eq!(r.code, 2);
+    assert!(r.err.contains("--until-change is gone"), "{}", r.err);
     let r = t.term(&["wait", "-s", "bp", "--until-sometime"]);
     assert_eq!(r.code, 2);
     assert!(
@@ -2632,7 +2635,10 @@ fn resize_waits_for_the_program_to_redraw() {
             "i=0; while true; do i=$((i+1)); printf '\\r%s' $i; sleep 0.05; done",
         ],
     );
-    assert_eq!(t.term(&["wait", "-s", "rb", "--until-change"]).code, 0);
+    assert_eq!(
+        t.term(&["wait", "-s", "rb", "--until-match", "[0-9]"]).code,
+        0
+    );
     let began = Instant::now();
     let r = t.term(&["resize", "-s", "rb", "90x20"]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
@@ -4600,6 +4606,12 @@ fn a_wait_can_name_several_conditions() {
         post(r#"{"until_match": ["nope", "nor-this"], "until_elapsed": 100}"#)
             .contains("\"reason\":\"elapsed\"")
     );
+    // The API still waits for a change, though the command line no longer
+    // has an option for it: from now, or from a gen the caller holds.
+    assert!(
+        post(r#"{"until_change": true, "until_elapsed": 100}"#).contains("\"reason\":\"elapsed\"")
+    );
+    assert!(post(r#"{"until_change": 0}"#).contains("\"reason\":\"change\""));
     let refused = post(r#"{"until_none": true, "until_settle": true}"#);
     assert!(
         refused.starts_with("HTTP/1.1 400 ")
