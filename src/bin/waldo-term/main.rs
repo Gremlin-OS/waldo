@@ -687,7 +687,7 @@ fn cmd_broadcast(args: &[String]) -> ! {
         println!("{value}");
     } else {
         let n = value["broadcast"]["n"].as_u64().unwrap_or(0);
-        println!("[{id} broadcast sent n={n}]");
+        println!("[session={id} broadcast=sent n={n}]");
     }
     std::process::exit(EXIT_OK);
 }
@@ -720,12 +720,14 @@ fn cmd_status(args: &[String]) -> ! {
     };
     let child = v.get("child").cloned().unwrap_or(Value::Null);
     let state = child.get("state").and_then(|s| s.as_str()).unwrap_or("?");
-    let mut words = vec![id, state.to_string()];
+    let mut words = vec![
+        format!("session={id}"),
+        format!("size={}x{}", num("cols"), num("rows")),
+        format!("state={state}"),
+    ];
     if let Some(fg) = child.get("foreground").and_then(|f| f.as_str()) {
         words.push(format!("fg={fg}"));
     }
-    words.push(format!("{}x{}", num("cols"), num("rows")));
-    words.push(format!("gen={}", num("gen")));
     words.push(format!("up={}", age((num("uptime_ms") / 1000) as i64)));
     println!("[{}]", words.join(" "));
     let argv: Vec<String> = v

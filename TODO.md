@@ -34,9 +34,12 @@ Found by driving real programs: by hand, and by the soak runs of
 4. **A model cannot easily tell which column is which.** NetHack players
    misjudged columns. One likely cause: frames drawn with box characters
    are three bytes each, so counting bytes, or cutting the screen with
-   `sed` or `awk`, is off by two per frame edge. The guide does not say
-   that columns count cells from 1. A screen format with rulers is the
-   other idea; measure before building it.
+   `sed` or `awk`, is off by two per frame edge. The guide now says that
+   rows and columns count from 1 and the status line labels the cursor
+   (`cursor_row=`, `cursor_col=`), which stopped agents on Haiku from
+   misreading where the cursor is (the hunt brief of `soak/README.md`).
+   Whether it helps the NetHack case was not measured. A screen format
+   with rulers is the other idea; measure before building it.
 5. **`output` is empty while a full-screen program is up.** It leaves out
    the primary screen while the alternate screen is showing.
 6. **Triggers can only be added once the session is running**, so output
@@ -50,8 +53,13 @@ Found by driving real programs: by hand, and by the soak runs of
     checked for triggers at most every 25 ms, so a `send --until-match`
     can return before a trigger on the same line has fired. It fires at
     the next look or at settle.
-10. **The key-after-text explanation is only partly checked** (2.1).
-11. **Report the emulator bug upstream**: the no-SIMD static library exports
+10. **A pattern wait can answer in the middle of a draw.** The screen and
+    cursor in the response are those of the moment the text appeared, not
+    of where the program came to rest. Three fixes were tried and none
+    merged; `DEAD_ENDS.md` has what they showed and what a new trial
+    would need.
+11. **The key-after-text explanation is only partly checked** (2.1).
+12. **Report the emulator bug upstream**: the no-SIMD static library exports
     stub `calloc` and `free` that override a shared glibc's (9.2).
 
 ## From the comparison with tmux (2026-11-21)

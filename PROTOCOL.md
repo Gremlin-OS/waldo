@@ -321,17 +321,18 @@ With `Accept: text/plain`, or `?format=text`, a 200 response is text
   `hint: ...` if there is a hint:
 
   ```
-  [k3f9q2 settle gen=41 120x30 cursor=1,19 alt running fg=vim]
+  [session=k3f9q2 wait=settle size=120x30 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim]
   #include <stdio.h>
   ~
   ```
 
-  The status line is, in order: the session; the reason; `gen=N`;
-  `COLSxROWS`; `cursor=ROW,COL`; `alt` if on the alternate screen; `running`
-  and `fg=NAME`, or `exited`; `unchanged` if `changed` is false;
-  `interleaved` if true; and for an exit, how it
-  ended: `code=N`, or `signal=NAME` and perhaps `core_dumped`, then
-  `killed_by_waldo` if so.
+  Every word of the status line is labelled. In order: `session=ID`;
+  `wait=REASON`; `size=COLSxROWS`; `cursor_row=N cursor_col=N`, counted
+  from 1; `screen=alt` if on the alternate screen; `state=running` and
+  `fg=NAME`, or `state=exited`; `changed=no` if `changed` is false;
+  `interleaved=yes` if true; and for an exit, how it ended: `code=N`, or
+  `signal=NAME` and perhaps `core_dumped=yes`, then `killed_by_waldo=yes`
+  if so. `gen` is in the JSON only.
 - `GET /v1/output` is the output text and a newline.
 - `GET /v1/status` is the JSON, indented.
 - The trigger endpoints always answer in JSON.
@@ -482,7 +483,7 @@ kitty keyboard protocol.
 
 Sizes are 2x1 to 500x200. The program gets SIGWINCH. The answer is the
 response of section 3.2. By default it waits for the program to redraw: it
-returns `settle` when the screen has gone still, or `none` with the screen
+returns `settle` when the screen has gone still, or `elapsed` with the screen
 as it is after 1 s. A `wait` object in the body replaces that default;
 `{"wait": {"until_elapsed": 0}}` answers as soon as the size has changed.
 `reason` is then `elapsed`.
@@ -1077,7 +1078,7 @@ itself.
   **above** the status line. Nothing the program prints can appear there,
   so a program cannot pass its own output off as a broadcast.
 - **Text output.** It asks for JSON and prints the text format of section
-  3.5 itself. For a will it prints `[ID exit code=N ran=54.6s exited]` (or
+  3.5 itself. For a will it prints `[session=ID state=exited code=N ran=54.6s]` (or
   `signal=NAME` and so on) and then the output. `ran=` is how long the
   program ran, not how long the command that printed it took.
 - **Exit status.** 0 when the wait condition was met; 124 for reason

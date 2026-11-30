@@ -81,6 +81,31 @@ not repeatable line for line, so they are run by hand.
 | `tmux-shared.md` | 4 | `--shared-home --budget 60` | Screens that change for reasons other than your input |
 | `shared-session.md` | 2 | `--shared --budget 60` | Two clients typing into one waldo session |
 | `nested.md` | 1 or 2 | `--budget 60` | waldo sessions started from, and attached to, inside waldo sessions |
+| `hunt.md` | 6 a build | `--budget 70` | Reading the status line: a hunt where only the cursor says where you are |
+
+### Comparing two builds
+
+`hunt.md` is for measuring a change, not for finding bugs. Run it once
+with each build and compare. Unlike the other briefs it stands alone:
+do not put `_common.md` in front of it, because it asks for results and
+not for a report on waldo.
+
+1. Make one arena per build: `soak/arena.sh --bin OLD/bin --budget 70 h1
+   h2 h3 h4 h5 h6 > old.txt`, and the same with the new build. Send the
+   output to a file: piped through `head`, the script stops after one
+   agent.
+2. Copy `soak/hunt/*.sh` except `score.sh` into each agent's `work`
+   directory.
+3. Give each agent `hunt.md` with `{W}` replaced by its wrapper and
+   `{ARENA}` by its arena. Six agents a build on Haiku has been enough to
+   show a difference; Sonnet did not make the mistake the hunt looks for.
+4. `soak/hunt/score.sh OLD_ARENA NEW_ARENA` prints one line per agent
+   from the files and the logs.
+
+In `hunt.sh` the cursor is the player and nothing on screen marks it, so
+an agent must take its position from the status line or from `--json`. An
+agent that reads the order of the two numbers wrongly, or counts from 0,
+records a miss and usually reports a success.
 
 Programs tried by hand and not given a brief:
 
