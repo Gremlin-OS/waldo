@@ -724,11 +724,11 @@ fn cmd_status(args: &[String]) -> ! {
     let state = child.get("state").and_then(|s| s.as_str()).unwrap_or("?");
     let mut words = vec![
         format!("session={id}"),
-        format!("size={}x{}", num("cols"), num("rows")),
+        format!("cols={} rows={}", num("cols"), num("rows")),
         format!("state={state}"),
     ];
     if let Some(fg) = child.get("foreground").and_then(|f| f.as_str()) {
-        words.push(format!("fg={fg}"));
+        words.push(format!("foreground={fg}"));
     }
     words.push(format!("up={}", age((num("uptime_ms") / 1000) as i64)));
     println!("[{}]", words.join(" "));

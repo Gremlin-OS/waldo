@@ -381,7 +381,7 @@ fn vim_edit_write_quit() {
     let r = t.term(&["wait", "-s", "vi", "--until-match", r"main\.c"]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
     assert!(
-        status_line(&r.out).contains(" screen=alt "),
+        status_line(&r.out).contains(" alt_screen=true "),
         "vim should be on the alternate screen: {}",
         r.out
     );
@@ -479,7 +479,7 @@ fn settle_during_a_silent_job_carries_a_hint() {
     let r = t.term(&["send", "-s", "h1", "--text", "sleep 3", "--keys", "<Enter>"]);
     assert_eq!(r.code, 0);
     assert!(
-        status_line(&r.out).contains("settle") && status_line(&r.out).contains("fg=sleep"),
+        status_line(&r.out).contains("settle") && status_line(&r.out).contains("foreground=sleep"),
         "{}",
         r.out
     );
@@ -492,13 +492,17 @@ fn settle_during_a_silent_job_carries_a_hint() {
     // the thing being driven, and its screens carry no hint.
     let r = t.term(&["send", "-s", "h1", "--text", "x"]);
     assert!(
-        status_line(&r.out).contains("settle") && status_line(&r.out).contains("fg=sleep"),
+        status_line(&r.out).contains("settle") && status_line(&r.out).contains("foreground=sleep"),
         "{}",
         r.out
     );
     assert!(!r.out.contains("hint:"), "{}", r.out);
     let r = t.term(&["wait", "-s", "h1", "--until-settle"]);
-    assert!(status_line(&r.out).contains("fg=sleep"), "{}", r.out);
+    assert!(
+        status_line(&r.out).contains("foreground=sleep"),
+        "{}",
+        r.out
+    );
     assert!(!r.out.contains("hint:"), "{}", r.out);
     // At the prompt there is no hint.
     let r = t.term(&[
@@ -513,7 +517,7 @@ fn settle_during_a_silent_job_carries_a_hint() {
     assert_eq!(r.code, 0, "{}", r.out);
     let r = t.term(&["wait", "-s", "h1", "--until-settle"]);
     assert!(!r.out.contains("hint:"), "{}", r.out);
-    assert!(status_line(&r.out).contains("fg=bash"), "{}", r.out);
+    assert!(status_line(&r.out).contains("foreground=bash"), "{}", r.out);
 }
 
 /// The hint names a command, and the command does what the hint says: with
@@ -533,7 +537,7 @@ fn the_running_hints_own_advice_waits_for_the_job() {
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
     let line = status_line(&r.out);
     assert!(
-        line.contains(" wait=exit ") && line.contains("fg=bash"),
+        line.contains(" reason=exit ") && line.contains("foreground=bash"),
         "{}",
         r.out
     );
@@ -888,7 +892,7 @@ fn long_output_is_capped_head_and_tail() {
     let r = t.term(&["screen", "-s", "lo"]);
     assert_eq!(r.code, 3);
     assert!(
-        status_line(&r.out).starts_with("[session=lo state=exited code=2 "),
+        status_line(&r.out).starts_with("[session=lo state=exited exit_code=2 "),
         "{}",
         r.out
     );
@@ -1019,7 +1023,7 @@ fn a_screen_that_never_settles_times_out() {
     assert_eq!(r.code, 124, "{}\n{}", r.out, r.err);
     assert!(began.elapsed() >= Duration::from_millis(700));
     assert!(
-        status_line(&r.out).starts_with("[session=ns wait=timeout "),
+        status_line(&r.out).starts_with("[session=ns reason=timeout "),
         "{}",
         r.out
     );
@@ -1126,7 +1130,11 @@ fn resize_reaches_the_program() {
     t.bash("rs");
     let r = t.term(&["resize", "-s", "rs", "132x40"]);
     assert_eq!(r.code, 0, "{}", r.err);
-    assert!(status_line(&r.out).contains("132x40"), "{}", r.out);
+    assert!(
+        status_line(&r.out).contains("cols=132 rows=40"),
+        "{}",
+        r.out
+    );
     let r = t.sh("rs", "stty size");
     assert_eq!(r.out, "40 132", "{}", r.out);
     let r = t.term(&["resize", "-s", "rs", "0x10"]);
@@ -1198,7 +1206,7 @@ fn plain_http_as_curl_would_send_it() {
     assert!(resp.starts_with("HTTP/1.1 200 OK\r\n"), "{resp}");
     assert!(resp.contains("Content-Type: text/plain"), "{resp}");
     let text = resp.split("\r\n\r\n").nth(1).unwrap();
-    assert!(text.starts_with("[session=ht wait=match "), "{text}");
+    assert!(text.starts_with("[session=ht reason=match "), "{text}");
     assert!(text.contains("\nvia-http\n"), "{text}");
 
     // JSON by default; two requests on one connection.
@@ -1627,7 +1635,7 @@ fn attach_to_a_larger_session_is_cropped_and_never_resizes_it() {
     t.attach("v", "40x10", "a", &[]);
     let v = t.term(&["screen", "-s", "v"]);
     assert!(v.out.contains("(showing 40x9)"), "{}", v.out);
-    assert!(status_line(&t.term(&["screen", "-s", "a"]).out).contains("120x30"));
+    assert!(status_line(&t.term(&["screen", "-s", "a"]).out).contains("cols=120 rows=30"));
     // The cropped view follows the cursor: fill the session's screen and the
     // newest line is still visible to the viewer.
     assert_eq!(t.sh("a", "seq 1 40; echo bottom-line").code, 0);
@@ -1664,7 +1672,7 @@ fn attach_resize_takes_the_viewers_size_and_gives_it_back() {
         0
     );
     let end = Instant::now() + Duration::from_secs(5);
-    while !status_line(&t.term(&["screen", "-s", "a"]).out).contains("60x10") {
+    while !status_line(&t.term(&["screen", "-s", "a"]).out).contains("cols=60 rows=10") {
         assert!(Instant::now() < end, "the session kept the viewer's size");
         std::thread::sleep(Duration::from_millis(50));
     }
@@ -1689,7 +1697,7 @@ fn attach_ends_with_the_session() {
     assert_eq!(will["exit_code"], 3);
     let text = will["output"]["text"].as_str().unwrap();
     assert!(
-        text.contains("[session=a state=exited code=3 ") && text.contains("last-words"),
+        text.contains("[session=a state=exited exit_code=3 ") && text.contains("last-words"),
         "{text}"
     );
 }
@@ -1792,7 +1800,7 @@ fn kill_ends_a_session_and_waits() {
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(
         r.out
-            .starts_with("[session=kl state=exited signal=SIGHUP killed_by_waldo=yes ran="),
+            .starts_with("[session=kl state=exited signal=SIGHUP killed_by_waldo=true ran="),
         "{}",
         r.out
     );
@@ -2499,7 +2507,7 @@ fn linger_keeps_the_last_screen_readable() {
         began.elapsed()
     );
     assert!(
-        r.out.starts_with("[session=lg state=exited code=4"),
+        r.out.starts_with("[session=lg state=exited exit_code=4"),
         "{}",
         r.out
     );
@@ -2619,8 +2627,8 @@ fn resize_waits_for_the_program_to_redraw() {
     let r = t.term(&["resize", "-s", "rw", "100x20"]);
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(
-        status_line(&r.out).starts_with("[session=rw wait=settle ")
-            && status_line(&r.out).contains("100x20"),
+        status_line(&r.out).starts_with("[session=rw reason=settle ")
+            && status_line(&r.out).contains("cols=100 rows=20"),
         "{}",
         r.out
     );
@@ -2643,8 +2651,8 @@ fn resize_waits_for_the_program_to_redraw() {
     let r = t.term(&["resize", "-s", "rb", "90x20"]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
     assert!(
-        status_line(&r.out).starts_with("[session=rb wait=elapsed ")
-            && status_line(&r.out).contains("90x20"),
+        status_line(&r.out).starts_with("[session=rb reason=elapsed ")
+            && status_line(&r.out).contains("cols=90 rows=20"),
         "{}",
         r.out
     );
@@ -2660,7 +2668,7 @@ fn resize_waits_for_the_program_to_redraw() {
     let r = t.term(&["resize", "-s", "rb", "100x20", "--timeout", "300"]);
     assert_eq!(r.code, 124, "{}\n{}", r.out, r.err);
     assert!(
-        status_line(&r.out).starts_with("[session=rb wait=timeout size=100x20 "),
+        status_line(&r.out).starts_with("[session=rb reason=timeout cols=100 rows=20 "),
         "{}",
         r.out
     );
@@ -2734,7 +2742,7 @@ fn a_program_that_leaves_the_foreground_is_named() {
     // The input that ends it does: what follows goes to the shell.
     let r = t.term(&["send", "-s", "lf", "--keys", "<C-d>"]);
     assert_eq!(r.code, 0, "{}", r.out);
-    assert!(status_line(&r.out).contains("fg=bash"), "{}", r.out);
+    assert!(status_line(&r.out).contains("foreground=bash"), "{}", r.out);
     assert!(
         r.out
             .contains("hint: 'cat' is no longer in the foreground; input now goes to 'bash'. Anything typed after the keys that ended 'cat' may have been lost."),
@@ -2788,7 +2796,11 @@ fn a_pipeline_whose_first_program_has_exited_is_still_named() {
         "<Enter>",
     ]);
     assert_eq!(r.code, 0, "{}", r.out);
-    assert!(status_line(&r.out).contains("fg=sleep"), "{}", r.out);
+    assert!(
+        status_line(&r.out).contains("foreground=sleep"),
+        "{}",
+        r.out
+    );
     assert!(
         r.out
             .contains("hint: 'sleep' is running in the foreground."),
@@ -2809,7 +2821,7 @@ fn a_pipeline_whose_first_program_has_exited_is_still_named() {
     assert_eq!(r.code, 0, "{}", r.out);
     let line = status_line(&r.out);
     assert!(
-        line.contains("running") && !line.contains("fg="),
+        line.contains("running") && !line.contains("foreground="),
         "{}",
         r.out
     );
@@ -3116,10 +3128,10 @@ fn typing_reaches_the_bottom_of_two_attaches() {
         "5000",
     ]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
-    assert!(status_line(&r.out).contains("fg=bash"), "{}", r.out);
+    assert!(status_line(&r.out).contains("foreground=bash"), "{}", r.out);
     let top = t.term(&["wait", "-s", "b1", "--until-settle"]).out;
     assert!(
-        status_line(&top).contains("fg=waldo-term") && top.contains("waldo b2  100x26"),
+        status_line(&top).contains("foreground=waldo-term") && top.contains("waldo b2  100x26"),
         "{top}"
     );
     assert!(!top.contains("waldo b3 "), "{top}");
@@ -3184,7 +3196,11 @@ fn a_marker_tells_when_a_command_ended_and_how() {
         "500",
     ]);
     assert_eq!(r.code, 124, "{}\n{}", r.out, r.err);
-    assert!(status_line(&r.out).contains("fg=sleep"), "{}", r.out);
+    assert!(
+        status_line(&r.out).contains("foreground=sleep"),
+        "{}",
+        r.out
+    );
     assert_eq!(t.term(&["send", "-s", "mk", "--keys", "<C-c>"]).code, 0);
     assert_eq!(t.sh("mk", "echo after").out, "after");
 }
@@ -3212,8 +3228,8 @@ fn waldo_inside_waldo_three_deep() {
             .lines()
             .next()
             .unwrap_or("")
-            .starts_with("[session=n2 wait=match ")
-            && r.out.contains(" size=100x28 "),
+            .starts_with("[session=n2 reason=match ")
+            && r.out.contains(" cols=100 rows=28 "),
         "{}",
         r.out
     );
@@ -3230,14 +3246,14 @@ fn waldo_inside_waldo_three_deep() {
             .lines()
             .next()
             .unwrap_or("")
-            .starts_with("[session=n2 wait=match "),
+            .starts_with("[session=n2 reason=match "),
         "{}",
         r.out
     );
     assert!(
         r.out
             .lines()
-            .any(|l| l.starts_with("[session=n3 wait=match ") && l.contains(" size=80x20 ")),
+            .any(|l| l.starts_with("[session=n3 reason=match ") && l.contains(" cols=80 rows=20 ")),
         "{}",
         r.out
     );
@@ -3430,7 +3446,7 @@ fn protocol_endpoints_and_parameters_are_as_documented() {
     );
 
     // Text on request, except for triggers and errors (section 3.5).
-    assert!(get("/v1/screen?format=text").contains("\r\n\r\n[session=pr wait=none "));
+    assert!(get("/v1/screen?format=text").contains("\r\n\r\n[session=pr reason=none "));
     assert!(get("/v1/triggers?format=text").contains("Content-Type: application/json"));
     assert!(get("/v1/screen?until=never&format=text").contains("\"error\":\"bad_until\""));
     assert!(raw_http(
@@ -3798,14 +3814,18 @@ fn a_response_says_when_typing_changed_nothing() {
     );
     let r = t.term(&["send", "-s", "un", "--keys", "abc"]);
     assert_eq!(r.code, 0, "{}", r.err);
-    assert!(status_line(&r.out).ends_with(" changed=no]"), "{}", r.out);
+    assert!(
+        status_line(&r.out).ends_with(" changed=false]"),
+        "{}",
+        r.out
+    );
     let (_, v) = t.json(&["send", "-s", "un", "--keys", "abc"]);
     assert_eq!(v["changed"], false, "{v}");
 
     // At a shell, typing shows up, so nothing is said.
     t.bash("ch");
     let r = t.term(&["send", "-s", "ch", "--text", "echo hi", "--keys", "<Enter>"]);
-    assert!(!status_line(&r.out).contains("changed=no"), "{}", r.out);
+    assert!(!status_line(&r.out).contains("changed=false"), "{}", r.out);
     let (_, v) = t.json(&["send", "-s", "ch", "--text", "x"]);
     assert_eq!(v["changed"], true, "{v}");
 
@@ -3820,7 +3840,7 @@ fn a_response_says_when_typing_changed_nothing() {
         for _ in 0..20 {
             let r = t.term(&["send", "-s", id, "--keys", "a", "--until-elapsed", "0"]);
             assert_eq!(r.code, 0, "{}", r.err);
-            assert!(!status_line(&r.out).contains("changed=no"), "{}", r.out);
+            assert!(!status_line(&r.out).contains("changed=false"), "{}", r.out);
             let (_, v) = t.json(&["send", "-s", id, "--keys", "a", "--until-elapsed", "0"]);
             assert_eq!(v["reason"], "elapsed", "{v}");
             assert!(v.get("changed").is_none(), "{v}");
@@ -3900,8 +3920,8 @@ fn exit_waits_for_the_program_being_typed_into() {
     ]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
     assert!(
-        status_line(&r.out).starts_with("[session=xe wait=exit ")
-            && status_line(&r.out).contains("fg=bash"),
+        status_line(&r.out).starts_with("[session=xe reason=exit ")
+            && status_line(&r.out).contains("foreground=bash"),
         "{}",
         r.out
     );
@@ -3940,7 +3960,7 @@ fn exit_waits_for_the_program_being_typed_into() {
     ]);
     assert_eq!(r.code, 0, "{}\n{}", r.out, r.err);
     assert!(
-        status_line(&r.out).contains("state=exited code=4"),
+        status_line(&r.out).contains("state=exited exit_code=4"),
         "{}",
         r.out
     );
@@ -3972,7 +3992,7 @@ fn clients_can_broadcast_to_each_other() {
     // A client without a name is given nothing, and nothing reached the screen.
     let r = t.term(&["screen", "-s", "bc"]);
     assert!(
-        status_line(&r.out).starts_with("[session=bc wait=none "),
+        status_line(&r.out).starts_with("[session=bc reason=none "),
         "{}",
         r.out
     );
@@ -3987,7 +4007,7 @@ fn clients_can_broadcast_to_each_other() {
     assert_eq!(lines[0], "broadcast from ann: use the release branch");
     assert_eq!(lines[1], "broadcast: nobody in particular");
     assert!(
-        lines[2].starts_with("[session=bc wait=settle "),
+        lines[2].starts_with("[session=bc reason=settle "),
         "{}",
         r.out
     );
@@ -4083,7 +4103,7 @@ fn clients_can_broadcast_to_each_other() {
             .lines()
             .nth(1)
             .unwrap()
-            .starts_with("[session=bc wait=broadcast "),
+            .starts_with("[session=bc reason=broadcast "),
         "{}",
         r.out
     );
@@ -4106,7 +4126,7 @@ fn clients_can_broadcast_to_each_other() {
         "<Enter>",
     ]);
     assert!(
-        status_line(&r.out).starts_with("[session=bc wait=settle "),
+        status_line(&r.out).starts_with("[session=bc reason=settle "),
         "{}",
         r.out
     );
@@ -4407,7 +4427,7 @@ fn a_session_can_be_started_without_broadcasts() {
     ]);
     assert_eq!(r.code, 0, "{}", r.err);
     assert!(
-        status_line(&r.out).starts_with("[session=nb wait=settle "),
+        status_line(&r.out).starts_with("[session=nb reason=settle "),
         "{}",
         r.out
     );
@@ -4512,7 +4532,7 @@ fn a_wait_can_name_several_conditions() {
             .lines()
             .nth(1)
             .unwrap()
-            .starts_with("[session=any wait=broadcast "),
+            .starts_with("[session=any reason=broadcast "),
         "{}",
         r.out
     );
@@ -4769,7 +4789,7 @@ fn status_says_what_the_session_is() {
     assert_eq!(r.code, 0, "{}", r.err);
     let first = status_line(&r.out);
     assert!(
-        first.starts_with("[session=st size=120x30 state=running fg=bash up="),
+        first.starts_with("[session=st cols=120 rows=30 state=running foreground=bash up="),
         "{}",
         r.out
     );

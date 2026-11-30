@@ -26,7 +26,7 @@ waldo-term kill demo                           # end it
 Each command prints one status line, then the screen:
 
 ```
-[session=demo wait=settle size=120x30 cursor_row=3 cursor_col=3 state=running fg=bash]
+[session=demo reason=settle cols=120 rows=30 cursor_row=3 cursor_col=3 state=running foreground=bash]
 $ echo hello
 hello
 $

@@ -13,7 +13,7 @@ fn n(v: &Value, key: &str) -> u64 {
     v.get(key).and_then(|x| x.as_u64()).unwrap_or(0)
 }
 
-/// How the child ended, from an exit object: `code=2`, `signal=SIGSEGV`.
+/// How the child ended, from an exit object: `exit_code=2`, `signal=SIGSEGV`.
 fn exit_words(exit: &Value) -> String {
     let mut out = Vec::new();
     if let Some(e) = exit.get("spawn_error").and_then(|e| e.as_str()) {
@@ -21,13 +21,13 @@ fn exit_words(exit: &Value) -> String {
     } else if let Some(sig) = exit.get("signal").and_then(|x| x.as_str()) {
         out.push(format!("signal={sig}"));
         if exit.get("core_dumped").and_then(|c| c.as_bool()) == Some(true) {
-            out.push("core_dumped=yes".into());
+            out.push("core_dumped=true".into());
         }
     } else if let Some(code) = exit.get("exit_code").and_then(|c| c.as_i64()) {
-        out.push(format!("code={code}"));
+        out.push(format!("exit_code={code}"));
     }
     if exit.get("killed_by_waldo").and_then(|k| k.as_bool()) == Some(true) {
-        out.push("killed_by_waldo=yes".into());
+        out.push("killed_by_waldo=true".into());
     }
     out.join(" ")
 }
@@ -36,10 +36,14 @@ fn exit_words(exit: &Value) -> String {
 pub fn response(resp: &Value) -> String {
     let mut words: Vec<String> = vec![
         format!("session={}", s(resp, "session")),
-        format!("wait={}", s(resp, "reason")),
+        format!("reason={}", s(resp, "reason")),
     ];
     if let Some(screen) = resp.get("screen") {
-        words.push(format!("size={}x{}", n(screen, "cols"), n(screen, "rows")));
+        words.push(format!(
+            "cols={} rows={}",
+            n(screen, "cols"),
+            n(screen, "rows")
+        ));
         if let Some(c) = screen.get("cursor") {
             words.push(format!(
                 "cursor_row={} cursor_col={}",
@@ -48,7 +52,7 @@ pub fn response(resp: &Value) -> String {
             ));
         }
         if screen.get("alt_screen").and_then(|a| a.as_bool()) == Some(true) {
-            words.push("screen=alt".into());
+            words.push("alt_screen=true".into());
         }
     }
     let child = resp.get("child").cloned().unwrap_or(Value::Null);
@@ -57,7 +61,7 @@ pub fn response(resp: &Value) -> String {
             words.push("state=running".into());
             let fg = s(&child, "foreground");
             if !fg.is_empty() {
-                words.push(format!("fg={fg}"));
+                words.push(format!("foreground={fg}"));
             }
         }
         "" => {}
@@ -65,12 +69,12 @@ pub fn response(resp: &Value) -> String {
     }
     // The request typed something and nothing on screen changed.
     if resp.get("changed").and_then(|c| c.as_bool()) == Some(false) {
-        words.push("changed=no".into());
+        words.push("changed=false".into());
     }
     // Someone else's input was typed during this request, so the screen
     // and a run's output may hold more than this request caused.
     if resp.get("interleaved").and_then(|i| i.as_bool()) == Some(true) {
-        words.push("interleaved=yes".into());
+        words.push("interleaved=true".into());
     }
     if let Some(exit) = resp.get("exit") {
         let w = exit_words(exit);
@@ -142,19 +146,19 @@ mod tests {
             "hint":"something"});
         assert_eq!(
             response(&r),
-            "[session=k3f9q2 wait=settle size=80x24 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim]\n#include <stdio.h>\n~\nhint: something\n"
+            "[session=k3f9q2 reason=settle cols=80 rows=24 cursor_row=1 cursor_col=19 alt_screen=true state=running foreground=vim]\n#include <stdio.h>\n~\nhint: something\n"
         );
         let mut ignored = r.clone();
         ignored["changed"] = false.into();
         assert!(response(&ignored)
-            .starts_with("[session=k3f9q2 wait=settle size=80x24 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim changed=no]\n"));
+            .starts_with("[session=k3f9q2 reason=settle cols=80 rows=24 cursor_row=1 cursor_col=19 alt_screen=true state=running foreground=vim changed=false]\n"));
         ignored["changed"] = true.into();
         assert!(response(&ignored)
-            .starts_with("[session=k3f9q2 wait=settle size=80x24 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim]\n"));
+            .starts_with("[session=k3f9q2 reason=settle cols=80 rows=24 cursor_row=1 cursor_col=19 alt_screen=true state=running foreground=vim]\n"));
         let mut shared = r.clone();
         shared["interleaved"] = true.into();
         assert!(response(&shared)
-            .starts_with("[session=k3f9q2 wait=settle size=80x24 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim interleaved=yes]\n"));
+            .starts_with("[session=k3f9q2 reason=settle cols=80 rows=24 cursor_row=1 cursor_col=19 alt_screen=true state=running foreground=vim interleaved=true]\n"));
     }
 
     #[test]
@@ -163,7 +167,7 @@ mod tests {
             "killed_by_waldo":false,"duration_ms":1250,"output":{"text":"boom"}});
         assert_eq!(
             will(&w),
-            "[session=a state=exited signal=SIGSEGV core_dumped=yes ran=1.2s]\nboom\n"
+            "[session=a state=exited signal=SIGSEGV core_dumped=true ran=1.2s]\nboom\n"
         );
     }
 }

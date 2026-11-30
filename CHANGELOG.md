@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The words of the status line are named after the fields of the API's
+  response, so that the text reads as a flat view of the JSON: `reason=`
+  for `wait=`, `cols=120 rows=30` for `size=120x30`, `foreground=` for
+  `fg=`, `alt_screen=true` for `screen=alt`, and `exit_code=` for `code=`.
+  What is true or false says `true` or `false`: `changed=false`,
+  `interleaved=true`, `core_dumped=true`, `killed_by_waldo=true`.
+  `cursor_row=` and `cursor_col=` are as they were. `ran=` is the one
+  word that is not a field: it is `duration_ms` in seconds. A full line is
+  now `[session=demo reason=settle cols=120 rows=30 cursor_row=3
+  cursor_col=3 state=running foreground=bash]`. Anything that reads the
+  text of the status line must change again; the JSON is as it was. Six
+  agents on Haiku with the new line hit 12 hunts of 12.
+
 ## [0.5.0] - 2026-11-30
 
 The client and the API agree again about what can be waited for. 0.4.0

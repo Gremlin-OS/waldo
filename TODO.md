@@ -61,8 +61,9 @@ Found by driving real programs: by hand, and by the soak runs of
 11. **`--until-elapsed` counts from the start of the request, not from the
     end of its typing.** A send with `--key-delay` that types for longer
     than its `--until-elapsed` is answered as its last key goes in, so the
-    screen is one key behind. Two agents in the hunt runs could not tell that from a
-    lost key. Counting from the last input would fix it and would change
+    screen is one key behind. Four agents in the hunt runs met it; two could not tell it
+    from a lost key, and one pressed Enter on the stale position and
+    missed the hunt. Counting from the last input would fix it and would change
     what PROTOCOL.md says the wait means; not tried.
 12. **The hint that a program "is running in the foreground" is noise when
     the agent means to type into it.** It is printed when a send at a

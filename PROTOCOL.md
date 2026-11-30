@@ -320,17 +320,21 @@ With `Accept: text/plain`, or `?format=text`, a 200 response is text
   `hint: ...` if there is a hint:
 
   ```
-  [session=k3f9q2 wait=settle size=120x30 cursor_row=1 cursor_col=19 screen=alt state=running fg=vim]
+  [session=k3f9q2 reason=settle cols=120 rows=30 cursor_row=1 cursor_col=19 alt_screen=true state=running foreground=vim]
   #include <stdio.h>
   ~
   ```
 
-  Every word of the status line is labelled. In order: `session=ID`;
-  `wait=REASON`; `size=COLSxROWS`; `cursor_row=N cursor_col=N`, counted
-  from 1; `screen=alt` if on the alternate screen; `state=running` and
-  `fg=NAME`, or `state=exited`; `changed=no` if `changed` is false;
-  `interleaved=yes` if true; and for an exit, how it ended: `code=N`, or
-  `signal=NAME` and perhaps `core_dumped=yes`, then `killed_by_waldo=yes`
+  Every word of the status line is labelled with the name of the field
+  it comes from, without the object it is in: `cols` for `screen.cols`,
+  `foreground` for `child.foreground`, `cursor_row` for
+  `screen.cursor.row`. The one exception is `ran=`, which is
+  `duration_ms` as seconds. In order: `session=ID`;
+  `reason=REASON`; `cols=N rows=N`; `cursor_row=N cursor_col=N`, counted
+  from 1; `alt_screen=true` if on the alternate screen; `state=running` and
+  `foreground=NAME`, or `state=exited`; `changed=false` if `changed` is false;
+  `interleaved=true` if true; and for an exit, how it ended: `exit_code=N`, or
+  `signal=NAME` and perhaps `core_dumped=true`, then `killed_by_waldo=true`
   if so. `gen` is in the JSON only.
 - `GET /v1/output` is the output text and a newline.
 - `GET /v1/status` is the JSON, indented.
@@ -1079,7 +1083,7 @@ itself.
   **above** the status line. Nothing the program prints can appear there,
   so a program cannot pass its own output off as a broadcast.
 - **Text output.** It asks for JSON and prints the text format of section
-  3.5 itself. For a will it prints `[session=ID state=exited code=N ran=54.6s]` (or
+  3.5 itself. For a will it prints `[session=ID state=exited exit_code=N ran=54.6s]` (or
   `signal=NAME` and so on) and then the output. `ran=` is how long the
   program ran, not how long the command that printed it took.
 - **Exit status.** 0 when the wait condition was met; 124 for reason
