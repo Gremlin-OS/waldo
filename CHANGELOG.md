@@ -28,6 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answers `elapsed`. It answered `none`, which means that nothing was
   waited for.
 
+### Removed
+
+- `waldo-term --until-change`. In the logs of the soak runs it was given
+  on 2 sends of 585, and both were answered in 48 ms by the echo of what
+  the send had typed. The option is now refused with a message that names
+  `--until-match-new` and `--until-settle`. The API still takes
+  `until_change`, for a harness that holds a `gen` and wants to know when
+  the screen has moved on from it.
+
 ## [0.3.0] - 2026-11-27
 
 Waldo says less that is not so, and there is less of it. Several things a

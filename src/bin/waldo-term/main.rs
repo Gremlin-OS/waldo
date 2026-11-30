@@ -137,7 +137,10 @@ fn parse_opts(cmd: &str, args: &[String], allowed: &[&str], positional: bool) ->
                 std::process::exit(0);
             }
             if arg == "--until" || arg == "--pattern" {
-                usage("each wait condition is an option of its own: --until-match RE, --until-settle, --until-change, --until-exit, --until-broadcast, --until-elapsed MS");
+                usage("each wait condition is an option of its own: --until-match RE, --until-settle, --until-exit, --until-broadcast, --until-elapsed MS");
+            }
+            if arg == "--until-change" {
+                usage("--until-change is gone: typed with input, it was answered by the echo of that input. Wait for text with --until-match-new RE, or for the screen to go still with --until-settle");
             }
             if arg == "--until-none" {
                 usage("--until-none is gone; to not wait, use: --until-elapsed 0");
@@ -171,7 +174,7 @@ fn parse_opts(cmd: &str, args: &[String], allowed: &[&str], positional: bool) ->
                         _ => unreachable!(),
                     }
                 }
-                "--until-settle" | "--until-change" | "--until-exit" => {
+                "--until-settle" | "--until-exit" => {
                     o.conds.insert(name[2..].replace('-', "_"), true.into());
                 }
                 "--until-broadcast" => {
@@ -551,13 +554,12 @@ fn encode(s: &str) -> String {
 
 // ---- commands ------------------------------------------------------------------
 
-const WAIT_OPTS: [&str; 13] = [
+const WAIT_OPTS: [&str; 12] = [
     "--session",
     "--as",
     "--until-match",
     "--until-match-new",
     "--until-settle",
-    "--until-change",
     "--until-exit",
     "--until-broadcast",
     "--until-broadcast-from",

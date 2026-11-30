@@ -1068,9 +1068,11 @@ itself.
   UTF-8 and at most 1 MiB; one that is not is a usage error and nothing is
   sent.
 - **Wait options.** One for each condition, named after it:
-  `--until-match RE` and `--until-match-new RE` (repeatable), `--until-settle`, `--until-change`,
+  `--until-match RE` and `--until-match-new RE` (repeatable), `--until-settle`,
   `--until-exit`, `--until-broadcast`, `--until-broadcast-from NAME`
-  and `--until-elapsed MS`.
+  and `--until-elapsed MS`. `until_change` has no option: with input it
+  was answered by the echo of that input, and agents used it for nothing
+  else.
 - **A name.** `--as NAME`, or else the environment variable `WALDO_AS`, is
   sent as `as` by `send`, `screen`, `wait` and `broadcast`.
 - **Broadcasts in text output.** Each is printed as `broadcast from NAME:
