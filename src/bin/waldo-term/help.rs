@@ -102,7 +102,9 @@ or a socket path); with exactly one live session it can be left out.
   status                    what the session is: its program, directory, socket,
                             destination, and whether broadcasts are on
   resize COLSxROWS          change the terminal size, then print the screen once the
-                            program has redrawn (--until-elapsed 0: at once)
+                            program has redrawn, or after a second if it keeps
+                            drawing  [--until-...] [--timeout MS]
+                            (--until-elapsed 0: at once)
   attach [--drive] [--resize] [--as NAME]
                             watch the session live in your own terminal. View only
                             unless --drive. Ctrl-] switches between viewing and
