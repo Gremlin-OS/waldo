@@ -445,7 +445,7 @@ waldo-term send -s sh --text 'make test; echo "rc=$?"' --keys '<Enter>' \
   with its exit status. Output longer than the screen is in `GET /v1/output`.
 - The marker should be something the output will not contain, or the wait
   returns early.
-- `foreground` in every response (`fg=` in the text format) names the
+- `foreground` in every response (`foreground=` in the text format) names the
   job that has the terminal: the shell at its prompt, the command while
   one is running. A shell builtin, or a shell reached through ssh, does not
   show there; the marker does.
@@ -461,7 +461,7 @@ waldo-term send -s sh --text 'make test; echo "rc=$?"' --keys '<Enter>' \
   which of them reads. A list of them was considered and dropped: it reads
   like the command line, and it has neither its order nor the programs
   that have exited. Naming the session's own program instead would be
-  worse than no name, since `fg=bash` reads as "at the prompt". Everything
+  worse than no name, since `foreground=bash` reads as "at the prompt". Everything
   the host does with the foreground uses the group, not its name, so a job
   with no name still gets its signals, its `--until-exit` and its hint.
 - The host sees one terminal deep. With tmux, ssh or another waldo in the
