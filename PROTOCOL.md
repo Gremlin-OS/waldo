@@ -486,7 +486,10 @@ response of section 3.2. By default it waits for the program to redraw: it
 returns `settle` when the screen has gone still, or `elapsed` with the screen
 as it is after 1 s. A `wait` object in the body replaces that default;
 `{"wait": {"until_elapsed": 0}}` answers as soon as the size has changed.
-`reason` is then `elapsed`.
+`reason` is then `elapsed`. A wait of the request's own runs to its own deadline,
+`timeout_ms` in the `wait` object, and running out of it is a `timeout`.
+`waldo-term resize` takes the `--until-...` options and `--timeout MS`; a
+`--timeout` alone waits for the screen to settle for that long.
 
 ### 4.8 POST /v1/signal
 

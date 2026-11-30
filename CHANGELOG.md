@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answers `elapsed`. It answered `none`, which means that nothing was
   waited for.
 
+### Fixed
+
+- `waldo-term resize` refused `--timeout`, and help did not say which
+  options it takes. It takes the `--until-...` options and `--timeout MS`;
+  a `--timeout` alone waits that long for the program to redraw, and
+  running out is a timeout like any other.
+
 ### Removed
 
 - `waldo-term --until-change`. In the logs of the soak runs it was given

@@ -789,7 +789,8 @@ fn cmd_output(args: &[String]) -> ! {
 
 fn cmd_resize(args: &[String]) -> ! {
     let mut allowed = WAIT_OPTS.to_vec();
-    allowed.retain(|a| a.starts_with("--until-") || *a == "--session" || *a == "--json");
+    allowed
+        .retain(|a| a.starts_with("--until-") || ["--session", "--json", "--timeout"].contains(a));
     let o = parse_opts("resize", args, &allowed, true);
     at_most_one("resize", &o.rest);
     let size = o
@@ -801,8 +802,16 @@ fn cmd_resize(args: &[String]) -> ! {
         usage("'resize' takes COLSxROWS, such as: waldo-term resize 100x30")
     };
     let mut body = json!({"cols": cols, "rows": rows});
-    if !o.conds.is_empty() {
-        body["wait"] = Value::Object(wait_object(&o));
+    if !o.conds.is_empty() || o.timeout_ms.is_some() {
+        let mut wait = wait_object(&o);
+        if let Some(t) = o.timeout_ms {
+            // A deadline alone asks for the redraw, and gives it that long.
+            if o.conds.is_empty() {
+                wait.insert("until_settle".into(), true.into());
+            }
+            wait.insert("timeout_ms".into(), t.into());
+        }
+        body["wait"] = Value::Object(wait);
     }
     let (_, status, value) = call(
         o.session.as_deref(),

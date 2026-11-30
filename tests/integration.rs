@@ -2653,6 +2653,22 @@ fn resize_waits_for_the_program_to_redraw() {
         "{:?}",
         began.elapsed()
     );
+
+    // A deadline of its own asks for the redraw and gives it that long;
+    // running out is then a timeout, as for any other wait.
+    let began = Instant::now();
+    let r = t.term(&["resize", "-s", "rb", "100x20", "--timeout", "300"]);
+    assert_eq!(r.code, 124, "{}\n{}", r.out, r.err);
+    assert!(
+        status_line(&r.out).starts_with("[session=rb wait=timeout size=100x20 "),
+        "{}",
+        r.out
+    );
+    assert!(
+        began.elapsed() < Duration::from_millis(900),
+        "{:?}",
+        began.elapsed()
+    );
 }
 
 #[test]
