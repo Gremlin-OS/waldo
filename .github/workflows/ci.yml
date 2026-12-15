@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # This installer leaves the Nix store writable by the runner, which
       # the cache below needs in order to restore into it.
-      - uses: nixbuild/nix-quick-install-action@9f63be77f412a248c9d9a65a4c82cf066cdf8f0c # v35
+      - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
       # Keeps the emulator library, which takes five minutes to build,
       # between runs. The store is garbage-collected before it is saved, so
       # only what the link made below points to is kept; the toolchains
