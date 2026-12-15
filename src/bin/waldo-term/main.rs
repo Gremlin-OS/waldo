@@ -48,7 +48,7 @@ struct Opts {
     key_delay_ms: Option<u64>,
     json: bool,
     items: Vec<Value>,
-    tail: Option<u64>,
+    tail: Option<usize>,
     all: bool,
     older_than: Option<i64>,
     style: Option<String>,
@@ -350,10 +350,19 @@ fn target(sel: Option<&str>) -> Target {
 }
 
 /// The session has ended: print its will if there is one. Never returns.
-fn ended(sess: &Session, as_json: bool, ok_status: i32) -> ! {
+fn ended(sess: &Session, o: &Opts, ok_status: i32) -> ! {
     match session::read_will(&sess.dir, sess.meta.as_ref()) {
-        Some(will) => {
-            if as_json {
+        Some(mut will) => {
+            // The host normally applies --tail before replying. For a saved
+            // will, limit only the displayed text and keep the original counts.
+            if let (Some(n), Some(Value::String(text))) = (o.tail, will.pointer_mut("/output/text")) {
+                if n == 0 {
+                    text.clear();
+                } else if let Some((i, _)) = text.rmatch_indices('\n').nth(n - 1) {
+                    text.drain(..=i);
+                }
+            }
+            if o.json {
                 println!("{will}");
             } else {
                 print!("{}", render::will(&will));
@@ -445,16 +454,15 @@ fn http(
 /// Send one request to a session. If the session has ended, or ends before
 /// answering, its will is printed instead and this does not return.
 fn call(
-    sel: Option<&str>,
+    o: &Opts,
     method: &str,
     path: &str,
     body: Option<&Value>,
-    as_json: bool,
     ended_status: i32,
 ) -> (String, u16, Value) {
-    let (id, socket, dir) = match target(sel) {
+    let (id, socket, dir) = match target(o.session.as_deref()) {
         Target::Live { id, socket, dir } => (id, socket, dir),
-        Target::Ended(sess) => ended(&sess, as_json, ended_status),
+        Target::Ended(sess) => ended(&sess, o, ended_status),
     };
     let gone = |why: &str| -> ! {
         // The host may be on its way out: it releases its lock as it exits.
@@ -465,7 +473,7 @@ fn call(
             }
             if !session::lock_is_held(d) {
                 if let Ok(sess) = session::find(&id) {
-                    ended(&sess, as_json, ended_status);
+                    ended(&sess, o, ended_status);
                 }
             }
         }
@@ -592,14 +600,7 @@ fn cmd_send(args: &[String]) -> ! {
     if let Some(d) = o.key_delay_ms {
         body["key_delay_ms"] = d.into();
     }
-    let (_, status, value) = call(
-        o.session.as_deref(),
-        "POST",
-        "/v1/input",
-        Some(&body),
-        o.json,
-        EXIT_CHILD_EXITED,
-    );
+    let (_, status, value) = call(&o, "POST", "/v1/input", Some(&body), EXIT_CHILD_EXITED);
     check_status(status, &value);
     finish(&value, o.json, wanted_exit(&o));
 }
@@ -629,14 +630,7 @@ fn cmd_screen(args: &[String]) -> ! {
     } else {
         format!("/v1/screen?{}", q.join("&"))
     };
-    let (_, status, value) = call(
-        o.session.as_deref(),
-        "GET",
-        &path,
-        None,
-        o.json,
-        EXIT_CHILD_EXITED,
-    );
+    let (_, status, value) = call(&o, "GET", &path, None, EXIT_CHILD_EXITED);
     check_status(status, &value);
     finish(&value, o.json, wanted_exit(&o));
 }
@@ -653,14 +647,7 @@ fn cmd_wait(args: &[String]) -> ! {
     } else {
         EXIT_CHILD_EXITED
     };
-    let (_, status, value) = call(
-        o.session.as_deref(),
-        "POST",
-        "/v1/wait",
-        Some(&body),
-        o.json,
-        ended_status,
-    );
+    let (_, status, value) = call(&o, "POST", "/v1/wait", Some(&body), ended_status);
     check_status(status, &value);
     finish(&value, o.json, wanted_exit(&o));
 }
@@ -676,14 +663,7 @@ fn cmd_broadcast(args: &[String]) -> ! {
     if let Some(name) = client_name(&o) {
         body["as"] = name.into();
     }
-    let (id, status, value) = call(
-        o.session.as_deref(),
-        "POST",
-        "/v1/broadcasts",
-        Some(&body),
-        o.json,
-        EXIT_CHILD_EXITED,
-    );
+    let (id, status, value) = call(&o, "POST", "/v1/broadcasts", Some(&body), EXIT_CHILD_EXITED);
     check_status(status, &value);
     if o.json {
         println!("{value}");
@@ -698,14 +678,7 @@ fn cmd_broadcast(args: &[String]) -> ! {
 /// which of the optional things are on.
 fn cmd_status(args: &[String]) -> ! {
     let o = parse_opts("status", args, &["--session", "--json"], false);
-    let (id, status, v) = call(
-        o.session.as_deref(),
-        "GET",
-        "/v1/status",
-        None,
-        o.json,
-        EXIT_CHILD_EXITED,
-    );
+    let (id, status, v) = call(&o, "GET", "/v1/status", None, EXIT_CHILD_EXITED);
     check_status(status, &v);
     if o.json {
         println!("{v}");
@@ -770,7 +743,7 @@ fn cmd_output(args: &[String]) -> ! {
         None => "/v1/output".to_string(),
     };
     // Reading the output of a session that has ended is a success.
-    let (_, status, value) = call(o.session.as_deref(), "GET", &path, None, o.json, EXIT_OK);
+    let (_, status, value) = call(&o, "GET", &path, None, EXIT_OK);
     check_status(status, &value);
     if o.json {
         println!("{value}");
@@ -811,14 +784,7 @@ fn cmd_resize(args: &[String]) -> ! {
         }
         body["wait"] = Value::Object(wait);
     }
-    let (_, status, value) = call(
-        o.session.as_deref(),
-        "POST",
-        "/v1/resize",
-        Some(&body),
-        o.json,
-        EXIT_CHILD_EXITED,
-    );
+    let (_, status, value) = call(&o, "POST", "/v1/resize", Some(&body), EXIT_CHILD_EXITED);
     check_status(status, &value);
     finish(&value, o.json, false);
 }
@@ -830,14 +796,7 @@ fn cmd_signal(args: &[String]) -> ! {
         usage("'signal' takes a signal name such as SIGINT. To end the session, use: waldo-term kill ID")
     };
     let body = json!({"signal": name});
-    let (_, status, value) = call(
-        o.session.as_deref(),
-        "POST",
-        "/v1/signal",
-        Some(&body),
-        o.json,
-        EXIT_CHILD_EXITED,
-    );
+    let (_, status, value) = call(&o, "POST", "/v1/signal", Some(&body), EXIT_CHILD_EXITED);
     check_status(status, &value);
     finish(&value, o.json, false);
 }
@@ -882,14 +841,7 @@ fn cmd_match(args: &[String]) -> ! {
         ),
         _ => usage(how),
     };
-    let (_, status, value) = call(
-        o.session.as_deref(),
-        method,
-        &path,
-        body.as_ref(),
-        o.json,
-        EXIT_CHILD_EXITED,
-    );
+    let (_, status, value) = call(&o, method, &path, body.as_ref(), EXIT_CHILD_EXITED);
     check_status(status, &value);
     if o.json {
         println!("{value}");
@@ -968,7 +920,7 @@ fn cmd_attach(args: &[String]) -> ! {
     }
     let (id, socket, dir) = match target(o.session.as_deref()) {
         Target::Live { id, socket, dir } => (id, socket, dir),
-        Target::Ended(sess) => ended(&sess, false, EXIT_CHILD_EXITED),
+        Target::Ended(sess) => ended(&sess, &o, EXIT_CHILD_EXITED),
     };
     let mut stream = connect(&socket).unwrap_or_else(|e| {
         die(
@@ -1032,7 +984,7 @@ fn cmd_attach(args: &[String]) -> ! {
                 }
             }
             match session::find(&id) {
-                Ok(sess) => ended(&sess, false, EXIT_CHILD_EXITED),
+                Ok(sess) => ended(&sess, &o, EXIT_CHILD_EXITED),
                 Err(_) => die(EXIT_CHILD_EXITED, &format!("session '{id}' has ended")),
             }
         }
