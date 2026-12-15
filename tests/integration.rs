@@ -849,6 +849,42 @@ fn a_files_final_newline_is_not_typed() {
 // ---- the will ----------------------------------------------------------------------------
 
 #[test]
+fn output_tail_after_exit() {
+    let t = T::new();
+    let r = t.wrap(&[
+        "--name",
+        "done",
+        "--",
+        "sh",
+        "-c",
+        "printf 'one\\n\\nthree\\n'; exit 7",
+    ]);
+    assert_eq!(r.code, 7, "{}", r.err);
+    let will = t.will("done");
+    assert_eq!(will["output"]["text"], "one\n\nthree");
+
+    let r = t.term(&["output", "-s", "done", "--tail", "2"]);
+    assert_eq!(r.code, 0);
+    let (header, text) = r.out.split_once('\n').unwrap();
+    assert!(header.starts_with("[session=done state=exited exit_code=7 "));
+    assert_eq!(text, "\nthree\n");
+
+    // A socket path takes the fallback for a host that stopped answering.
+    let socket = t.session_dir("done").join("sock");
+    let (code, v) = t.json(&["output", "-s", socket.to_str().unwrap(), "--tail", "1"]);
+    assert_eq!(code, 0);
+    let mut expected = will.clone();
+    expected["output"]["text"] = "three".into();
+    assert_eq!(v, expected);
+
+    let r = t.term(&["output", "-s", "done", "--tail", "0"]);
+    assert_eq!(r.code, 0);
+    assert_eq!(r.out, format!("{header}\n"));
+    assert_eq!(t.json(&["output", "-s", "done", "--tail", "99"]).1, will);
+    assert_eq!(t.json(&["output", "-s", "done"]).1, will);
+}
+
+#[test]
 fn long_output_is_capped_head_and_tail() {
     let t = T::new();
     let r = t.wrap(&[
@@ -899,6 +935,10 @@ fn long_output_is_capped_head_and_tail() {
     assert!(r.out.ends_with("line 05000\n"));
     let r = t.term(&["output", "-s", "lo"]);
     assert_eq!(r.code, 0);
+    let (_, tail) = t.json(&["output", "-s", "lo", "--tail", "2"]);
+    let mut expected = will;
+    expected["output"]["text"] = "line 04999\nline 05000".into();
+    assert_eq!(tail, expected);
     let l = t.term(&["list"]);
     assert!(l.out.contains("exited"), "{}", l.out);
 }

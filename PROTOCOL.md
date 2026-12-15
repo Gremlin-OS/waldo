@@ -1064,8 +1064,10 @@ itself.
   socket path (anything containing `/`). With no `-s` and exactly one live
   session, that one is used.
 - **Ended sessions.** For a session that has ended, or ends before
-  answering, it reads the will (section 1.4) and prints it. When a
-  connection fails or closes without an answer, it waits up to 3 s for the
+  answering, it reads the will (section 1.4) and prints it. For
+  `output --tail N` it limits `output.text` to its last N lines, also
+  with `--json`. The other fields and the saved will are unchanged.
+  When a connection fails or closes without an answer, it waits up to 3 s for the
   lock to be released before deciding the session has ended.
 - **Files and stdin.** It reads a `--text-file` or `--keys-file` itself, and
   `-` from stdin, and sends the content as a `text`, `keys` or `paste`

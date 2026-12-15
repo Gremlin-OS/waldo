@@ -384,8 +384,9 @@ Each message has 'seq', counting from 0. If the receiver is too slow,
 messages are dropped, never hello or exit; the next message that arrives
 carries 'dropped' with the count.
 
-After a session has ended, waldo-term commands for it print the will and
-exit with status 3. 'waldo-term gc' removes ended sessions.
+After a session has ended, waldo-term reads the will. 'output' still
+exits with status 0 and --tail N still limits the output to its last
+N lines. 'waldo-term gc' removes ended sessions.
 
 examples:
   $ waldo-wrap --name msg-demo -- echo hello
